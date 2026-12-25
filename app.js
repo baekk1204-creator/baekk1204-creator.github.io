@@ -47,6 +47,9 @@
   var booted = false;
   var toastTimer = null;
   var dropzoneDefaultHtml = "";
+  var existingHashes = {}; // photo.id -> SHA-256 (내용이 같은 사진 확인용)
+  var dupResolver = null; // 중복 확인 모달의 선택 대기 Promise
+  var dupUsedKeys = {}; // 중복 확인 모달에서 이미 쓰고 있는 이름들
 
   function $(id) {
     return document.getElementById(id);
@@ -125,7 +128,7 @@
   }
 
   function syncBodyLock() {
-    var locked = !els.lightbox.hidden || !els.uploadModal.hidden;
+    var locked = !els.lightbox.hidden || !els.uploadModal.hidden || (els.dupModal && !els.dupModal.hidden);
     document.body.classList.toggle("is-locked", locked);
   }
 
@@ -310,6 +313,7 @@
     els.toolbar.hidden = false;
     closeLightbox(true);
     closeUploadModal(true);
+    closeDupModal("skip");
     els.toast.hidden = true;
   }
 
@@ -854,6 +858,285 @@
       });
   }
 
+  /* ---------- 중복 확인 (이름·사진 파일) ---------- */
+
+  function sha256Hex(buffer) {
+    if (!(window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === "function")) {
+      return Promise.resolve(null);
+    }
+    return window.crypto.subtle
+      .digest("SHA-256", buffer)
+      .then(function (digest) {
+        var bytes = new Uint8Array(digest);
+        var hex = "";
+        for (var i = 0; i < bytes.length; i++) {
+          hex += (bytes[i] + 0x100).toString(16).slice(1);
+        }
+        return hex;
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  function hashPendingFile(entry) {
+    if (entry.hash !== undefined) return Promise.resolve(entry.hash);
+    if (entry.hashPromise) return entry.hashPromise;
+    var file = entry.file;
+    if (!file || typeof file.arrayBuffer !== "function") {
+      entry.hash = null;
+      return Promise.resolve(null);
+    }
+    entry.hashPromise = file
+      .arrayBuffer()
+      .then(sha256Hex)
+      .then(function (hex) {
+        entry.hash = hex || null;
+        entry.hashPromise = null;
+        return entry.hash;
+      })
+      .catch(function () {
+        entry.hash = null;
+        entry.hashPromise = null;
+        return null;
+      });
+    return entry.hashPromise;
+  }
+
+  function hashExistingPhoto(photo) {
+    var id = photo && photo.id ? String(photo.id) : "";
+    if (id && existingHashes[id]) return Promise.resolve(existingHashes[id]);
+    if (!photo || !photo.src || typeof fetch !== "function") return Promise.resolve(null);
+    if (photo._sha256Promise) return photo._sha256Promise;
+    photo._sha256Promise = fetch(photo.src, { cache: "force-cache" })
+      .then(function (res) {
+        if (!res || !res.ok) throw new Error("이미지를 불러오지 못했어요");
+        return res.blob();
+      })
+      .then(function (blob) {
+        return blob.arrayBuffer();
+      })
+      .then(sha256Hex)
+      .then(function (hex) {
+        photo._sha256Promise = null;
+        if (hex && id) existingHashes[id] = hex;
+        return hex || null;
+      })
+      .catch(function () {
+        photo._sha256Promise = null;
+        return null;
+      });
+    return photo._sha256Promise;
+  }
+
+  function suggestNextTitle(baseTitle, usedTitles) {
+    var base = String(baseTitle || "").trim() || "제목 없는 사진";
+    var m = /^(.*?)\s*\((\d+)\)$/.exec(base);
+    var root = m && m[1].trim() ? m[1].trim() : base;
+    var n = m ? Number(m[2]) + 1 : 2;
+    var used = {};
+    (usedTitles || []).forEach(function (t) {
+      var k = normalize(t);
+      if (k) used[k] = true;
+    });
+    for (var guard = 0; guard < 500; guard++) {
+      var cand = root + " (" + n + ")";
+      if (!used[normalize(cand)]) return cand;
+      n++;
+    }
+    return root + " (" + Date.now() + ")";
+  }
+
+  function findDuplicate(entry, proposedTitle, uploadedInBatch, meta) {
+    var file = entry.file;
+    var size = typeof file.size === "number" ? file.size : null;
+    var key = normalize(proposedTitle);
+    var fileNameKey = normalize(file.name || "");
+    var autoKey = normalize(autoTitleFor(file, meta.takenDate));
+
+    var titleMatches = [];
+    if (key) {
+      state.photos.forEach(function (p) {
+        if (normalize(p.title) === key) titleMatches.push(p);
+      });
+      (uploadedInBatch || []).forEach(function (u) {
+        if (normalize(u.title) === key && titleMatches.indexOf(u) === -1) titleMatches.push(u);
+      });
+    }
+
+    return hashPendingFile(entry).then(function (newHash) {
+      var fileMatches = [];
+      var sameSizeExisting = [];
+      var sameSizeBatch = [];
+
+      if (size !== null && size > 0) {
+        state.photos.forEach(function (p) {
+          if (p.fileSize !== null && p.fileSize !== undefined && Number(p.fileSize) === size) {
+            sameSizeExisting.push(p);
+          }
+        });
+        (uploadedInBatch || []).forEach(function (u) {
+          if (u.size === size) sameSizeBatch.push(u);
+        });
+      }
+
+      // 이번에 함께 올리는 사진과 비교 (해시가 있으면 해시로, 없으면 크기+파일명으로)
+      sameSizeBatch.forEach(function (u) {
+        if (newHash && u.hash) {
+          if (newHash === u.hash && fileMatches.indexOf(u) === -1) fileMatches.push(u);
+        } else if (fileNameKey && normalize(u.fileName || "") === fileNameKey && fileMatches.indexOf(u) === -1) {
+          fileMatches.push(u);
+        }
+      });
+
+      // 이미 저장된 사진 중 크기가 같은 후보만 실제 이미지 내용(SHA-256)을 비교
+      var chain = Promise.resolve();
+      sameSizeExisting.slice(0, 30).forEach(function (p) {
+        chain = chain.then(function () {
+          return hashExistingPhoto(p).then(function (oldHash) {
+            if (fileMatches.indexOf(p) !== -1) return;
+            if (newHash && oldHash) {
+              if (newHash === oldHash) fileMatches.push(p);
+            } else if (normalize(p.title) === autoKey || (fileNameKey && normalize(p.title) === fileNameKey)) {
+              // 해시를 구하지 못했을 때만 크기+파일명(자동 제목) 기준으로 대신해요.
+              fileMatches.push(p);
+            }
+          });
+        });
+      });
+
+      return chain.then(function () {
+        if (!fileMatches.length && !newHash && autoKey && autoKey === key) {
+          // 해시를 쓸 수 없는 환경 보조 기준: 파일명에서 만든 제목과 같은 사진
+          state.photos.forEach(function (p) {
+            if (normalize(p.title) === autoKey && titleMatches.indexOf(p) === -1) fileMatches.push(p);
+          });
+        }
+
+        var fileMatch = fileMatches[0] || null;
+        var titleMatch = titleMatches[0] || null;
+        if (!fileMatch && !titleMatch) return null;
+
+        var all = [];
+        fileMatches.forEach(function (x) {
+          if (x && all.indexOf(x) === -1) all.push(x);
+        });
+        titleMatches.forEach(function (x) {
+          if (x && all.indexOf(x) === -1) all.push(x);
+        });
+
+        var reason;
+        if (fileMatch && titleMatch) reason = "같은 사진 파일이고, 이름(상품명)도 같아요";
+        else if (fileMatch) reason = "같은 사진 파일이 있어요";
+        else reason = "같은 이름(상품명)이 있어요";
+
+        return {
+          existing: fileMatch || titleMatch,
+          reason: reason,
+          moreCount: Math.max(0, all.length - 1),
+          newTitle: proposedTitle
+        };
+      });
+    });
+  }
+
+  function setDupHint(text, isError) {
+    els.dupHint.textContent = text || "";
+    els.dupHint.classList.toggle("is-error", !!isError);
+  }
+
+  function openDupModal(entry, dup, meta, info, usedTitles) {
+    return new Promise(function (resolve) {
+      dupResolver = resolve;
+
+      dupUsedKeys = {};
+      (usedTitles || []).forEach(function (t) {
+        var k = normalize(t);
+        if (k) dupUsedKeys[k] = true;
+      });
+
+      var ex = dup.existing || {};
+      els.dupOldImg.src = ex.src || "";
+      els.dupOldImg.alt = (ex.title || "기존 사진") + " 사진";
+      els.dupOldTitle.textContent = ex.title || "제목 없는 사진";
+      var oldMeta = [formatShortDate(ex.date) || "날짜 미상", ex.category || ""].filter(Boolean).join(" · ");
+      if (ex.isNew) oldMeta = (oldMeta ? oldMeta + " · " : "") + "방금 올린 사진";
+      els.dupOldMeta.textContent = oldMeta;
+
+      els.dupNewImg.src = entry.url || "";
+      els.dupNewImg.alt = (dup.newTitle || "새 사진") + " 사진";
+      els.dupNewTitle.textContent = dup.newTitle || "제목 없는 사진";
+      els.dupNewMeta.textContent = [formatShortDate(meta.takenDate) || "날짜 미상", meta.category || ""]
+        .filter(Boolean)
+        .join(" · ");
+
+      els.dupReason.textContent = dup.reason || "이미 있는 사진과 겹쳐요";
+      els.dupLead.textContent =
+        (dup.moreCount > 0 ? "이 사진 말고도 겹치는 사진이 " + dup.moreCount + "장 더 있어요. " : "") +
+        "기존 사진과 새 사진을 비교해 보고, 올릴지 정해 주세요.";
+      els.dupStep.textContent = info
+        ? info.total + "장 중 " + info.position + "번째 사진 · 겹친 사진 " + info.step + "번째"
+        : "";
+
+      els.dupNewName.value = suggestNextTitle(ex.title, usedTitles);
+      els.dupNewName.disabled = false;
+      els.dupSkipBtn.disabled = false;
+      els.dupSaveBtn.disabled = false;
+      setDupHint("이 이름으로 저장하거나, 이 사진을 건너뛸 수 있어요.", false);
+
+      els.dupModal.hidden = false;
+      syncBodyLock();
+      window.setTimeout(function () {
+        try {
+          els.dupNewName.focus({ preventScroll: true });
+          els.dupNewName.select();
+        } catch (e) {
+          /* ignore */
+        }
+      }, 60);
+    });
+  }
+
+  function closeDupModal(defaultAction) {
+    if (!dupResolver) {
+      if (els.dupModal && !els.dupModal.hidden) {
+        els.dupModal.hidden = true;
+        syncBodyLock();
+      }
+      return;
+    }
+    var resolve = dupResolver;
+    dupResolver = null;
+    els.dupModal.hidden = true;
+    syncBodyLock();
+    resolve({ action: defaultAction || "skip" });
+  }
+
+  function onDupSkip() {
+    closeDupModal("skip");
+  }
+
+  function onDupSave() {
+    if (!dupResolver) return;
+    var value = els.dupNewName.value.replace(/\s+/g, " ").trim();
+    if (!value) {
+      setDupHint("새 이름을 입력해 주세요.", true);
+      els.dupNewName.focus();
+      return;
+    }
+    if (dupUsedKeys[normalize(value)]) {
+      setDupHint("이 이름도 이미 사진첩에 있어요. 다른 이름을 써 주세요.", true);
+      els.dupNewName.focus();
+      els.dupNewName.select();
+      return;
+    }
+    var resolve = dupResolver;
+    dupResolver = null;
+    els.dupModal.hidden = true;
+    syncBodyLock();
+    resolve({ action: "save", title: value });
+  }
+
   /* ---------- 업로드 모달 ---------- */
 
   function hideUploadError() {
@@ -916,6 +1199,7 @@
 
   function closeUploadModal(force) {
     if (state.uploading && !force) return;
+    closeDupModal("skip");
     if (els.uploadModal.hidden) {
       if (force) {
         revokePendingUrls();
@@ -1064,8 +1348,11 @@
 
       var status = document.createElement("span");
       status.className = "filelist__status";
-      if (entry.status === "uploading") status.textContent = "⏳";
+      if (entry.status === "checking") status.textContent = "🔍";
+      else if (entry.status === "duplicate") status.textContent = "🔍";
+      else if (entry.status === "uploading") status.textContent = "⏳";
       else if (entry.status === "done") status.textContent = "✅";
+      else if (entry.status === "skipped") status.textContent = "⏭️";
       else if (entry.status === "error") status.textContent = "❌";
       li.appendChild(status);
 
@@ -1137,10 +1424,10 @@
     return msg || "업로드하지 못했어요.";
   }
 
-  function uploadOne(entry, meta) {
+  function uploadOne(entry, meta, titleOverride) {
     var file = entry.file;
     var path = meta.userId + "/" + genUuid() + "." + fileExt(file);
-    var title = meta.title || autoTitleFor(file, meta.takenDate);
+    var title = titleOverride || meta.title || autoTitleFor(file, meta.takenDate);
 
     return sb.storage
       .from(PHOTOS_BUCKET)
@@ -1205,63 +1492,150 @@
 
     hideUploadError();
     els.uploadStatus.hidden = false;
-    els.uploadSubmit.textContent = "올리는 중...";
     state.uploading = true;
     setUploadBusy(true);
     renderFileList();
 
-    var total = state.pending.length;
+    var queue = state.pending.slice();
+    var total = queue.length;
     var finished = 0;
     var done = 0;
     var failed = 0;
+    var skipped = 0;
+    var dupAsked = 0;
     var errors = [];
+    var uploadedInBatch = []; // 이번에 올린 사진 { title, src, date, category, size, hash, fileName, isNew }
+    var index = 0;
 
     setUploadProgress(0, total, "사진을 올리는 중... (0 / " + total + ")");
 
-    var chain = state.pending.reduce(function (p, entry) {
-      return p.then(function () {
-        entry.status = "uploading";
-        renderFileList();
-        setUploadProgress(finished, total, "사진을 올리는 중... (" + Math.min(finished + 1, total) + " / " + total + ")");
-        return uploadOne(entry, meta)
-          .then(function () {
-            entry.status = "done";
-            done++;
-          })
-          .catch(function (err) {
-            console.error("업로드 실패", entry.file && entry.file.name, err);
-            entry.status = "error";
-            failed++;
-            errors.push((entry.file && entry.file.name ? entry.file.name : "사진") + ": " + normalizeUploadError(err));
-          })
-          .then(function () {
-            finished++;
-            renderFileList();
-            setUploadProgress(finished, total, "사진을 올리는 중... (" + finished + " / " + total + ")");
-          });
-      });
-    }, Promise.resolve());
+    function finishEntry() {
+      finished++;
+      renderFileList();
+      setUploadProgress(finished, total, "사진을 올리는 중... (" + finished + " / " + total + ")");
+    }
 
-    chain.then(function () {
-      if (!state.user) return; // 그 사이 로그아웃된 경우
+    function uploadCurrent(entry, title) {
+      var finalTitle = title || meta.title || autoTitleFor(entry.file, meta.takenDate);
+      entry.status = "uploading";
+      renderFileList();
+      setUploadProgress(finished, total, "사진을 올리는 중... (" + Math.min(finished + 1, total) + " / " + total + ")");
+      return uploadOne(entry, meta, finalTitle)
+        .then(function () {
+          entry.status = "done";
+          done++;
+          uploadedInBatch.push({
+            title: finalTitle,
+            src: entry.url || "",
+            date: meta.takenDate,
+            category: meta.category,
+            size: typeof entry.file.size === "number" ? entry.file.size : null,
+            hash: entry.hash || null,
+            fileName: entry.file.name || "",
+            isNew: true
+          });
+        })
+        .catch(function (err) {
+          console.error("업로드 실패", entry.file && entry.file.name, err);
+          entry.status = "error";
+          failed++;
+          errors.push((entry.file && entry.file.name ? entry.file.name : "사진") + ": " + normalizeUploadError(err));
+        });
+    }
+
+    function step() {
+      if (!state.user) return;
+      if (index >= queue.length) return finish();
+
+      var entry = queue[index];
+      var proposedTitle = meta.title || autoTitleFor(entry.file, meta.takenDate);
+      entry.status = "checking";
+      renderFileList();
+      setUploadProgress(finished, total, "겹치는 사진이 있는지 확인하는 중... (" + Math.min(finished + 1, total) + " / " + total + ")");
+
+      findDuplicate(entry, proposedTitle, uploadedInBatch, meta)
+        .catch(function (err) {
+          // 확인에 실패하면 그대로 업로드해요.
+          console.error("중복 확인 중 오류", err);
+          return null;
+        })
+        .then(function (dup) {
+          if (!state.user) return;
+          if (!dup) {
+            return uploadCurrent(entry, proposedTitle).then(function () {
+              finishEntry();
+              index++;
+              step();
+            });
+          }
+
+          dupAsked++;
+          var usedTitles = state.photos
+            .map(function (p) {
+              return p.title;
+            })
+            .concat(
+              uploadedInBatch.map(function (u) {
+                return u.title;
+              })
+            );
+          entry.status = "duplicate";
+          renderFileList();
+          setUploadProgress(finished, total, "겹치는 사진을 확인해 주세요... (" + Math.min(finished + 1, total) + " / " + total + ")");
+
+          return openDupModal(
+            entry,
+            dup,
+            meta,
+            { step: dupAsked, position: Math.min(finished + 1, total), total: total },
+            usedTitles
+          ).then(function (choice) {
+            if (!state.user) return;
+            if (!choice || choice.action !== "save") {
+              entry.status = "skipped";
+              skipped++;
+              finishEntry();
+              index++;
+              step();
+              return;
+            }
+            return uploadCurrent(entry, choice.title).then(function () {
+              finishEntry();
+              index++;
+              step();
+            });
+          });
+        });
+    }
+
+    function finish() {
+      if (!state.user) return;
       if (failed === 0) {
-        setUploadProgress(total, total, "완료! " + done + "장을 사진첩에 담았어요 ✨");
+        var statusMsg = "완료! " + done + "장을 사진첩에 담았어요 ✨";
+        if (skipped > 0) statusMsg += " (" + skipped + "장 건너뜀)";
+        setUploadProgress(total, total, statusMsg);
+
+        var toastMsg;
+        if (done > 0 && skipped > 0) toastMsg = "✨ " + done + "장을 담았어요 · " + skipped + "장은 건너뛰었어요";
+        else if (done > 0) toastMsg = "✨ " + done + "장을 사진첩에 담았어요!";
+        else toastMsg = "건너뛴 " + skipped + "장은 올리지 않았어요";
+
         window.setTimeout(function () {
           closeUploadModal(true);
-          showToast("✨ " + done + "장을 사진첩에 담았어요!");
-          loadPhotos();
+          showToast(toastMsg);
+          if (done > 0) loadPhotos();
         }, 450);
         return;
       }
 
       setUploadBusy(false);
 
-      // 성공한 사진은 목록에 반영하고, 실패한 사진만 남겨 다시 시도할 수 있게 해요.
+      // 성공한 사진과 건너뛴 사진은 정리하고, 실패한 사진만 남겨 다시 시도할 수 있게 해요.
       var failedEntries = state.pending.filter(function (entry) {
         return entry.status === "error";
       });
       state.pending.forEach(function (entry) {
-        if (entry.status === "done" && entry.url) {
+        if ((entry.status === "done" || entry.status === "skipped") && entry.url) {
           try {
             URL.revokeObjectURL(entry.url);
           } catch (e) {
@@ -1275,7 +1649,11 @@
       });
       renderFileList();
       els.uploadSubmit.disabled = state.pending.length === 0;
-      setUploadProgress(done + failed, total, done + "장 완료 · " + failed + "장 실패");
+
+      var summary = done + "장 완료";
+      if (skipped > 0) summary += " · " + skipped + "장 건너뜀";
+      summary += " · " + failed + "장 실패";
+      setUploadProgress(done + skipped + failed, total, summary);
       showUploadError(
         "일부 사진을 올리지 못했어요 (" + done + "장 성공 / " + failed + "장 실패). " + errors.slice(0, 3).join(" · ")
       );
@@ -1283,7 +1661,9 @@
         showToast("✨ " + done + "장을 사진첩에 담았어요!");
         loadPhotos();
       }
-    });
+    }
+
+    step();
   }
 
   /* ---------- 해시 딥링크 ---------- */
@@ -1398,6 +1778,14 @@
       }
     });
     els.uploadForm.addEventListener("submit", handleUploadSubmit);
+    els.dupSkipBtn.addEventListener("click", onDupSkip);
+    els.dupSaveBtn.addEventListener("click", onDupSave);
+    els.dupNewName.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        onDupSave();
+      }
+    });
 
     els.fileInput.addEventListener("change", function () {
       addFiles(els.fileInput.files);
@@ -1448,6 +1836,12 @@
     });
 
     document.addEventListener("keydown", function (e) {
+      // 중복 확인 모달이 열려 있으면 버튼으로만 정해요 (실수로 닫히지 않게 ESC 무시)
+      if (!els.dupModal.hidden) {
+        if (e.key === "Escape") e.preventDefault();
+        return;
+      }
+
       // 업로드 모달이 열려 있으면 ESC 로 닫기
       if (!els.uploadModal.hidden) {
         if (e.key === "Escape" && !state.uploading) {
@@ -1583,6 +1977,21 @@
       uploadProgressBar: $("uploadProgressBar"),
       uploadStatusText: $("uploadStatusText"),
       uploadError: $("uploadError"),
+      dupModal: $("dupModal"),
+      dupPanel: $("dupPanel"),
+      dupStep: $("dupStep"),
+      dupLead: $("dupLead"),
+      dupOldImg: $("dupOldImg"),
+      dupOldTitle: $("dupOldTitle"),
+      dupOldMeta: $("dupOldMeta"),
+      dupNewImg: $("dupNewImg"),
+      dupNewTitle: $("dupNewTitle"),
+      dupNewMeta: $("dupNewMeta"),
+      dupReason: $("dupReason"),
+      dupNewName: $("dupNewName"),
+      dupHint: $("dupHint"),
+      dupSkipBtn: $("dupSkipBtn"),
+      dupSaveBtn: $("dupSaveBtn"),
       toast: $("toast")
     };
   }

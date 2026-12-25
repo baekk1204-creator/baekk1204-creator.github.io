@@ -189,8 +189,8 @@
         </div>
 
         <label class="field" for="uploadTitleInput">
-          <span class="field__label">제목</span>
-          <input id="uploadTitleInput" name="title" type="text" maxlength="120" placeholder="비워두면 파일명/날짜로 자동" autocomplete="off" />
+          <span class="field__label">제목 (상품명)</span>
+          <input id="uploadTitleInput" name="title" type="text" maxlength="120" placeholder="예: 상품명 또는 제목 (비우면 파일명/날짜)" autocomplete="off" />
         </label>
         <label class="field" for="uploadPlace">
           <span class="field__label">장소</span>
@@ -201,7 +201,7 @@
           <textarea id="uploadMemo" name="memo" rows="2" maxlength="500" placeholder="그날의 기억을 한 줄 남겨보세요"></textarea>
         </label>
 
-        <p class="upload-hint">여러 장을 고르면 촬영일·카테고리·장소·메모는 함께 저장돼요. 제목을 비워두면 사진마다 파일명(또는 날짜)으로 자동으로 붙어요.</p>
+        <p class="upload-hint">여러 장을 고르면 촬영일·카테고리·장소·메모는 함께 저장돼요. 제목을 비워두면 사진마다 파일명(또는 날짜)으로 자동으로 붙어요.<br />이미 있는 사진과 이름(상품명)이나 사진이 겹치면, 기존 사진과 나란히 보여주고 건너뛸지 다른 이름으로 저장할지 물어봐요.</p>
 
         <div class="upload-status" id="uploadStatus" hidden>
           <div class="progress" id="uploadProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -217,6 +217,49 @@
           <button class="btn btn--primary" id="uploadSubmit" type="submit" disabled>올리기</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- 중복 확인 모달 -->
+  <div class="modal dup" id="dupModal" role="dialog" aria-modal="true" aria-labelledby="dupTitle" hidden>
+    <div class="modal__backdrop"></div>
+    <div class="modal__panel dup__panel" id="dupPanel" tabindex="-1">
+      <p class="dup__step" id="dupStep"></p>
+      <h2 class="modal__title" id="dupTitle">🔍 겹치는 사진이 이미 있어요</h2>
+      <p class="dup__lead" id="dupLead">이미 있는 사진과 내용이 겹쳐요. 어떻게 할까요?</p>
+
+      <div class="dup__compare">
+        <figure class="dup__card dup__card--old">
+          <span class="dup__tag">이미 올라간 사진</span>
+          <div class="dup__thumb"><img id="dupOldImg" src="" alt="" /></div>
+          <figcaption>
+            <strong class="dup__name" id="dupOldTitle"></strong>
+            <span class="dup__meta" id="dupOldMeta"></span>
+          </figcaption>
+        </figure>
+        <span class="dup__arrow" aria-hidden="true">↔</span>
+        <figure class="dup__card dup__card--new">
+          <span class="dup__tag dup__tag--new">새로 올릴 사진</span>
+          <div class="dup__thumb"><img id="dupNewImg" src="" alt="" /></div>
+          <figcaption>
+            <strong class="dup__name" id="dupNewTitle"></strong>
+            <span class="dup__meta" id="dupNewMeta"></span>
+          </figcaption>
+        </figure>
+      </div>
+
+      <p class="dup__reason" id="dupReason"></p>
+
+      <label class="field dup__field" for="dupNewName">
+        <span class="field__label">새 이름(상품명)</span>
+        <input id="dupNewName" type="text" maxlength="120" autocomplete="off" />
+      </label>
+      <p class="dup__hint" id="dupHint">이 이름으로 저장하거나, 이 사진을 건너뛸 수 있어요.</p>
+
+      <div class="modal__actions dup__actions">
+        <button class="btn btn--ghost" id="dupSkipBtn" type="button">건너뛰기</button>
+        <button class="btn btn--primary" id="dupSaveBtn" type="button">다른 이름으로 저장</button>
+      </div>
     </div>
   </div>
 

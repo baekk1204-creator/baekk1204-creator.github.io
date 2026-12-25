@@ -1657,6 +1657,169 @@ button {
   color: var(--ink-soft);
 }
 
+/* ---------- 중복 확인 모달 ---------- */
+
+.dup {
+  z-index: 90;
+}
+
+.dup__panel {
+  width: min(560px, 100%);
+}
+
+.dup__step {
+  margin: 0 2px 2px;
+  color: var(--pink-deep);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.dup__step:empty {
+  display: none;
+}
+
+.dup .modal__title {
+  margin-top: 2px;
+}
+
+.dup__lead {
+  margin: -6px 2px 12px;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.dup__compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 8px;
+}
+
+.dup__card {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: #fff;
+  border: 1.5px solid var(--line);
+}
+
+.dup__card--new {
+  border-color: var(--pink);
+  background: #fffafb;
+}
+
+.dup__tag {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--cream-deep);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.dup__tag--new {
+  background: var(--pink-soft);
+  color: var(--pink-deep);
+}
+
+.dup__thumb {
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--cream-deep);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dup__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dup__name {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.dup__meta {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.dup__arrow {
+  align-self: center;
+  color: var(--ink-faint);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.dup__reason {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--butter-soft);
+  border: 1.5px dashed #f0d98c;
+  color: #7c6320;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.dup__field {
+  margin-top: 12px;
+}
+
+.dup__hint {
+  margin: 8px 0 0;
+  color: var(--ink-faint);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.dup__hint.is-error {
+  color: #b45454;
+}
+
+.dup__actions {
+  margin-top: 14px;
+}
+
+.dup__actions .btn {
+  flex: 1 1 0;
+}
+
+.filelist__item.is-checking,
+.filelist__item.is-duplicate {
+  border-color: var(--butter);
+  background: #fffdf2;
+}
+
+.filelist__item.is-skipped {
+  border-color: var(--line);
+  background: var(--cream);
+  opacity: 0.7;
+}
+
 /* ---------- v2 반응형 ---------- */
 
 @media (max-width: 600px) {
@@ -1698,6 +1861,27 @@ button {
   .modal__actions .btn {
     flex: 1 1 auto;
     min-height: 50px;
+  }
+
+  .dup__compare {
+    gap: 6px;
+  }
+
+  .dup__card {
+    padding: 8px;
+    gap: 6px;
+  }
+
+  .dup__name {
+    font-size: 13px;
+  }
+
+  .dup__meta {
+    font-size: 11px;
+  }
+
+  .dup__arrow {
+    font-size: 14px;
   }
 
   .lightbox__actions .btn {
