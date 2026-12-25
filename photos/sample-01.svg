@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="햇살 좋은 오후 카페 창가와 라테 한 잔 일러스트">
+  <rect width="800" height="600" fill="#FFF1CC"/>
+
+  <!-- 창문 -->
+  <rect x="150" y="70" width="500" height="330" rx="34" fill="#FFFFFF" opacity="0.85"/>
+  <rect x="172" y="92" width="456" height="286" rx="22" fill="#FFF4E0"/>
+  <rect x="172" y="92" width="456" height="286" rx="22" fill="#FFF0EE"/>
+  <!-- 해 -->
+  <circle cx="525" cy="170" r="46" fill="#FFD45C"/>
+  <circle cx="525" cy="170" r="66" fill="#FFD45C" opacity="0.25"/>
+  <!-- 구름 -->
+  <g fill="#FFFFFF" opacity="0.95">
+    <ellipse cx="270" cy="160" rx="52" ry="22"/>
+    <ellipse cx="312" cy="146" rx="36" ry="22"/>
+    <ellipse cx="228" cy="146" rx="30" ry="18"/>
+    <ellipse cx="400" cy="250" rx="40" ry="16"/>
+  </g>
+  <!-- 창틀 십자 -->
+  <rect x="394" y="92" width="12" height="286" fill="#FFFFFF"/>
+  <rect x="172" y="228" width="456" height="12" fill="#FFFFFF"/>
+  <!-- 커튼 -->
+  <path d="M150 70h86c-8 70 22 190-6 330h-80V70Z" fill="#F7B8C4"/>
+  <path d="M650 70h-86c8 70-22 190 6 330h80V70Z" fill="#F7B8C4"/>
+  <path d="M204 70c-2 110 10 220-4 330" fill="none" stroke="#E88A9D" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+  <path d="M596 70c2 110-10 220 4 330" fill="none" stroke="#E88A9D" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+
+  <!-- 햇살 -->
+  <path d="M230 100L420 400h70L260 100Z" fill="#FFF7DC" opacity="0.28"/>
+  <path d="M330 100L520 400h46L370 100Z" fill="#FFF7DC" opacity="0.2"/>
+
+  <!-- 테이블 -->
+  <rect x="0" y="440" width="800" height="160" fill="#F2C9A8"/>
+  <rect x="0" y="440" width="800" height="22" fill="#E4B48E"/>
+
+  <!-- 받침 접시 -->
+  <ellipse cx="400" cy="486" rx="150" ry="30" fill="#FFFFFF"/>
+  <ellipse cx="400" cy="482" rx="150" ry="30" fill="#FFF9F2" stroke="#F1E3D6" stroke-width="4"/>
+
+  <!-- 컵 -->
+  <path d="M310 360h180l-16 100c-2 14-14 24-28 24h-92c-14 0-26-10-28-24l-16-100Z" fill="#FFFFFF" stroke="#F1E3D6" stroke-width="4"/>
+  <path d="M490 384c36 0 58 18 58 42s-24 42-62 40" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+  <path d="M490 384c36 0 58 18 58 42s-24 42-62 40" fill="none" stroke="#E88A9D" stroke-width="8" stroke-linecap="round" opacity="0.35"/>
+  <!-- 커피 표면 -->
+  <ellipse cx="400" cy="362" rx="90" ry="18" fill="#C98B63"/>
+  <ellipse cx="400" cy="362" rx="90" ry="18" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+  <!-- 하트 라테아트 -->
+  <path d="M400 372c-10-10-29-3-29-15 0-7 6-11 12-9 6 1 12 6 17 12 5-6 11-11 17-12 6-2 12 2 12 9 0 12-19 5-29 15Z" fill="#FFF3E2"/>
+  <!-- 컵 무늬 -->
+  <circle cx="360" cy="430" r="7" fill="#F7B8C4"/>
+  <circle cx="400" cy="436" r="7" fill="#FBE7A1"/>
+  <circle cx="440" cy="430" r="7" fill="#F7B8C4"/>
+
+  <!-- 김 -->
+  <path d="M362 322c-14-20 12-34 0-56" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity="0.9"/>
+  <path d="M400 312c-14-22 14-38 0-64" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity="0.9"/>
+  <path d="M438 322c-14-20 12-34 0-56" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity="0.9"/>
+
+  <!-- 작은 하트 -->
+  <path d="M132 250c-8-8-22-3-22-12 0-6 5-9 10-7 5 1 9 5 12 9 4-4 8-8 13-9 5-2 9 1 9 7 0 9-14 4-22 12Z" fill="#F7B8C4"/>
+  <path d="M668 300c-6-6-16-2-16-9 0-4 4-6 7-5 4 1 6 4 9 7 3-3 6-6 10-7 4-1 7 1 7 5 0 7-11 3-17 9Z" fill="#FBE7A1"/>
+
+  <!-- 작은 화분 -->
+  <path d="M660 420h56l-8 52h-40l-8-52Z" fill="#F7B8C4"/>
+  <ellipse cx="688" cy="400" rx="22" ry="26" fill="#A8D5B5"/>
+  <ellipse cx="668" cy="406" rx="16" ry="20" fill="#8FC7A1"/>
+  <ellipse cx="708" cy="408" rx="15" ry="19" fill="#8FC7A1"/>
+  <rect x="656" y="416" width="64" height="12" rx="6" fill="#E88A9D"/>
+</svg>
+
