@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="바다로 향하는 드라이브 길과 파도 일러스트">
+  <rect width="800" height="600" fill="#E6F2FF"/>
+
+  <!-- 해 -->
+  <circle cx="610" cy="150" r="56" fill="#FFD45C"/>
+  <circle cx="610" cy="150" r="82" fill="#FFD45C" opacity="0.22"/>
+
+  <!-- 구름 -->
+  <g fill="#FFFFFF" opacity="0.95">
+    <ellipse cx="190" cy="120" rx="62" ry="24"/>
+    <ellipse cx="240" cy="102" rx="44" ry="24"/>
+    <ellipse cx="144" cy="104" rx="34" ry="20"/>
+    <ellipse cx="420" cy="168" rx="46" ry="18"/>
+    <ellipse cx="454" cy="154" rx="30" ry="16"/>
+  </g>
+
+  <!-- 바다 -->
+  <rect x="0" y="278" width="800" height="200" fill="#8FD0E2"/>
+  <!-- 파도 -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.85">
+    <path d="M40 330c22-16 44-16 66 0s44 16 66 0"/>
+    <path d="M260 366c22-16 44-16 66 0s44 16 66 0"/>
+    <path d="M520 330c22-16 44-16 66 0s44 16 66 0"/>
+    <path d="M640 392c18-13 36-13 54 0s36 13 54 0"/>
+    <path d="M120 408c18-13 36-13 54 0s36 13 54 0"/>
+  </g>
+
+  <!-- 멀리 보이는 섬 -->
+  <path d="M70 280c30-42 66-52 100-38 26 10 40 24 58 38H70Z" fill="#8FC7A1"/>
+  <path d="M210 280c20-28 46-36 70-26 18 8 28 16 40 26H210Z" fill="#A6D6B2"/>
+
+  <!-- 갈매기 -->
+  <g fill="none" stroke="#4A3F3A" stroke-width="4" stroke-linecap="round" opacity="0.65">
+    <path d="M300 140c10-10 20-10 28 0 8-10 18-10 28 0"/>
+    <path d="M370 108c8-8 16-8 22 0 6-8 14-8 22 0"/>
+  </g>
+
+  <!-- 해안 도로 -->
+  <path d="M0 600V470c140-12 230-52 330-112 50-30 90-42 150-42 110 0 200 40 320 74v210H0Z" fill="#F4E3CC"/>
+  <path d="M0 600V486c150-10 244-48 348-106 48-28 88-40 142-40 108 0 198 38 310 70v190H0Z" fill="#6E6660"/>
+  <path d="M352 600l40-126c14-44 54-64 114-72 60-8 116 4 178 26" fill="none" stroke="#FBE7A1" stroke-width="9" stroke-linecap="round" stroke-dasharray="26 26"/>
+
+  <!-- 자동차 -->
+  <g transform="translate(420 430)">
+    <ellipse cx="86" cy="102" rx="104" ry="14" fill="#4A3F3A" opacity="0.22"/>
+    <path d="M22 78c0-22 16-36 42-40l26-34c8-10 20-16 34-16h48c14 0 26 6 34 16l24 32c28 2 46 16 46 40 0 14-10 24-26 24H48c-16 0-26-10-26-24Z" fill="#F7B8C4"/>
+    <path d="M94 34l18-24c4-6 10-8 18-8h30c8 0 14 2 18 8l20 24H94Z" fill="#FFFFFF"/>
+    <path d="M150 2v32" stroke="#F7B8C4" stroke-width="5"/>
+    <circle cx="68" cy="100" r="22" fill="#4A3F3A"/>
+    <circle cx="68" cy="100" r="10" fill="#FFF9F2"/>
+    <circle cx="212" cy="100" r="22" fill="#4A3F3A"/>
+    <circle cx="212" cy="100" r="10" fill="#FFF9F2"/>
+    <rect x="14" y="66" width="18" height="14" rx="7" fill="#FBE7A1"/>
+    <rect x="244" y="68" width="16" height="12" rx="6" fill="#FFD45C"/>
+  </g>
+
+  <!-- 커브 표지판 -->
+  <g transform="translate(108 380)">
+    <rect x="30" y="60" width="10" height="110" rx="5" fill="#C9B7A5"/>
+    <path d="M4 12 54 44 4 76Z" fill="#FBE7A1"/>
+    <path d="M18 32c8 6 16 14 14 24M22 24c8 6 18 14 16 28" fill="none" stroke="#4A3F3A" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="첫 눈 내리는 날 포근한 집과 소나무 일러스트">
+  <rect width="800" height="600" fill="#C6DFF0"/>
+
+  <!-- 달 -->
+  <circle cx="640" cy="110" r="46" fill="#FFF4CC"/>
+  <circle cx="622" cy="98" r="40" fill="#BBD9EE" opacity="0.55"/>
+
+  <!-- 눈 내리는 배경 -->
+  <g fill="#FFFFFF" opacity="0.85">
+    <circle cx="90" cy="80" r="9"/><circle cx="180" cy="140" r="7"/><circle cx="300" cy="70" r="8"/>
+    <circle cx="420" cy="130" r="6"/><circle cx="520" cy="70" r="9"/><circle cx="720" cy="180" r="7"/>
+    <circle cx="120" cy="240" r="6"/><circle cx="260" cy="210" r="9"/><circle cx="480" cy="220" r="7"/>
+    <circle cx="60" cy="360" r="8"/><circle cx="720" cy="330" r="6"/><circle cx="560" cy="300" r="7"/>
+    <circle cx="350" cy="300" r="6"/><circle cx="200" cy="370" r="5"/>
+  </g>
+
+  <!-- 눈 덮인 언덕 -->
+  <path d="M0 430c120-46 240-58 380-36 150 24 290 16 420-32v238H0V430Z" fill="#FFFFFF"/>
+  <path d="M0 500c150-34 300-40 450-18 130 20 240 14 350-12v130H0V500Z" fill="#EAF4FB"/>
+
+  <!-- 소나무 (왼쪽) -->
+  <g transform="translate(110 250)">
+    <rect x="56" y="250" width="24" height="60" rx="8" fill="#A67C5B"/>
+    <path d="M68 10 10 120h36L16 190h40L24 260h88L80 190h40L90 120h36Z" fill="#6FB39A"/>
+    <path d="M68 10 44 56c10 8 34 8 48 0Z" fill="#FFFFFF"/>
+    <path d="M36 130c10 8 54 8 64 0l-12 20H48Z" fill="#FFFFFF" opacity="0.9"/>
+  </g>
+
+  <!-- 소나무 (오른쪽) -->
+  <g transform="translate(590 300) scale(0.8)">
+    <rect x="56" y="250" width="24" height="60" rx="8" fill="#A67C5B"/>
+    <path d="M68 10 10 120h36L16 190h40L24 260h88L80 190h40L90 120h36Z" fill="#7FC1A8"/>
+    <path d="M68 10 44 56c10 8 34 8 48 0Z" fill="#FFFFFF"/>
+  </g>
+
+  <!-- 집 -->
+  <g transform="translate(270 250)">
+    <!-- 굴뚝 -->
+    <rect x="250" y="54" width="36" height="70" rx="8" fill="#C98B7A"/>
+    <rect x="244" y="46" width="48" height="18" rx="8" fill="#FFFFFF"/>
+    <!-- 눈 연기 -->
+    <circle cx="268" cy="24" r="12" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="282" cy="6" r="9" fill="#FFFFFF" opacity="0.7"/>
+    <!-- 지붕 -->
+    <path d="M28 150 150 40c10-9 24-9 34 0l122 110H28Z" fill="#F7B8C4"/>
+    <path d="M28 150 150 40c10-9 24-9 34 0l122 110H28Z" fill="none" stroke="#E88A9D" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M66 124c20-18 46-38 84-38s64 20 84 38c-10 16-30 26-84 26s-74-10-84-26Z" fill="#FFFFFF"/>
+    <!-- 몸통 -->
+    <rect x="52" y="150" width="250" height="150" rx="18" fill="#FFF3E2"/>
+    <rect x="52" y="150" width="250" height="20" rx="10" fill="#FFFFFF" opacity="0.8"/>
+    <!-- 문 -->
+    <rect x="84" y="206" width="66" height="94" rx="14" fill="#E8B98F"/>
+    <circle cx="138" cy="256" r="6" fill="#FBE7A1"/>
+    <!-- 창문 (따뜻한 불빛) -->
+    <rect x="184" y="196" width="92" height="76" rx="16" fill="#FFE28A"/>
+    <rect x="184" y="196" width="92" height="76" rx="16" fill="none" stroke="#FFFFFF" stroke-width="8"/>
+    <path d="M230 196v76M184 234h92" stroke="#FFFFFF" stroke-width="8"/>
+    <!-- 창가 화분 -->
+    <rect x="198" y="266" width="64" height="12" rx="6" fill="#C98B7A"/>
+    <circle cx="214" cy="260" r="10" fill="#8FC7A1"/>
+    <circle cx="240" cy="258" r="11" fill="#A6D6B2"/>
+  </g>
+
+  <!-- 앞마당 눈사람 -->
+  <g transform="translate(600 440)">
+    <ellipse cx="0" cy="86" rx="46" ry="12" fill="#C9DDEA" opacity="0.7"/>
+    <circle cx="0" cy="54" r="40" fill="#FFFFFF"/>
+    <circle cx="0" cy="6" r="28" fill="#FFFFFF"/>
+    <circle cx="-10" cy="0" r="4" fill="#4A3F3A"/>
+    <circle cx="10" cy="0" r="4" fill="#4A3F3A"/>
+    <path d="M0 8l14 6-14 6Z" fill="#FFB25C"/>
+    <path d="M-32 -16h64" stroke="#F7B8C4" stroke-width="10" stroke-linecap="round"/>
+    <rect x="-30" y="-38" width="60" height="30" rx="8" fill="#FBE7A1"/>
+    <rect x="-22" y="-34" width="44" height="10" rx="5" fill="#F7B8C4"/>
+    <circle cx="-18" cy="50" r="5" fill="#4A3F3A"/>
+    <circle cx="0" cy="58" r="5" fill="#4A3F3A"/>
+    <circle cx="18" cy="50" r="5" fill="#4A3F3A"/>
+    <path d="M-40 10l-30-14M40 10l30-14" stroke="#A67C5B" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <!-- 발자국 -->
+  <g fill="#D6E6F1">
+    <ellipse cx="470" cy="546" rx="9" ry="6"/><ellipse cx="492" cy="556" rx="9" ry="6"/>
+    <ellipse cx="514" cy="546" rx="9" ry="6"/><ellipse cx="536" cy="556" rx="9" ry="6"/>
+  </g>
+</svg>

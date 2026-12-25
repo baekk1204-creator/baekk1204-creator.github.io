@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="노을 진 공항 하늘을 날아오르는 비행기 일러스트">
+  <rect width="800" height="600" fill="#FFD9B8"/>
+
+  <!-- 노을 해 -->
+  <circle cx="560" cy="330" r="92" fill="#FFB25C" opacity="0.45"/>
+  <circle cx="560" cy="330" r="66" fill="#FFD45C"/>
+  <circle cx="560" cy="330" r="48" fill="#FFF1CC"/>
+
+  <!-- 구름 -->
+  <g fill="#FFFFFF" opacity="0.75">
+    <ellipse cx="180" cy="150" rx="80" ry="24"/>
+    <ellipse cx="238" cy="132" rx="52" ry="24"/>
+    <ellipse cx="126" cy="136" rx="40" ry="20"/>
+    <ellipse cx="660" cy="180" rx="56" ry="18"/>
+    <ellipse cx="698" cy="168" rx="34" ry="14"/>
+    <ellipse cx="380" cy="420" rx="70" ry="18"/>
+    <ellipse cx="320" cy="430" rx="46" ry="16"/>
+  </g>
+
+  <!-- 비행기 -->
+  <g transform="translate(250 260) rotate(-18)">
+    <path d="M0 60c30-26 78-38 150-38h96c40 0 72 16 96 44l24 28c6 8 2 18-8 20l-62 12h-40l-30 44c-4 6-10 8-18 6l-26-8c-6-2-8-10-4-16l22-30h-50l-20 26c-4 4-10 6-16 4l-18-6c-6-2-8-10-4-16l14-22H48C22 104 8 88 0 60Z" fill="#FFFFFF"/>
+    <path d="M0 60c30-26 78-38 150-38h30l40 84H48C22 104 8 88 0 60Z" fill="#F7B8C4"/>
+    <circle cx="86" cy="70" r="7" fill="#FFFFFF"/>
+    <circle cx="112" cy="70" r="7" fill="#FFFFFF"/>
+    <circle cx="138" cy="70" r="7" fill="#FFFFFF"/>
+  </g>
+
+  <!-- 비행기 구름 꼬리 -->
+  <path d="M120 342c100-6 170-22 230-58" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" opacity="0.7"/>
+  <path d="M40 352c70-2 120-10 166-28" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" opacity="0.5"/>
+
+  <!-- 활주로 -->
+  <path d="M0 470h800v130H0Z" fill="#8E7C74"/>
+  <path d="M0 470h800v20H0Z" fill="#A8958D"/>
+  <g stroke="#FFF4CC" stroke-width="8" stroke-linecap="round" stroke-dasharray="36 30" opacity="0.9">
+    <path d="M260 540H800"/>
+  </g>
+  <!-- 활주로 등 -->
+  <g>
+    <circle cx="110" cy="492" r="8" fill="#FFF4CC"/><circle cx="110" cy="492" r="16" fill="#FFF4CC" opacity="0.3"/>
+    <circle cx="250" cy="492" r="8" fill="#FFF4CC"/><circle cx="250" cy="492" r="16" fill="#FFF4CC" opacity="0.3"/>
+    <circle cx="390" cy="492" r="8" fill="#FFF4CC"/><circle cx="390" cy="492" r="16" fill="#FFF4CC" opacity="0.3"/>
+    <circle cx="530" cy="492" r="8" fill="#FFF4CC"/><circle cx="530" cy="492" r="16" fill="#FFF4CC" opacity="0.3"/>
+    <circle cx="670" cy="492" r="8" fill="#FFF4CC"/><circle cx="670" cy="492" r="16" fill="#FFF4CC" opacity="0.3"/>
+  </g>
+
+  <!-- 관제탑 -->
+  <g transform="translate(60 350)">
+    <rect x="34" y="70" width="22" height="100" rx="8" fill="#F1E3D6"/>
+    <path d="M14 26c0-12 14-22 31-22s31 10 31 22l-6 20H20l-6-20Z" fill="#FFFFFF"/>
+    <path d="M20 26h50v10H20Z" fill="#F7B8C4"/>
+    <rect x="16" y="48" width="58" height="10" rx="5" fill="#FFF4CC"/>
+  </g>
+
+  <!-- 별 -->
+  <g fill="#FFFFFF" opacity="0.85">
+    <path d="M100 70l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/>
+    <path d="M430 60l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/>
+    <path d="M740 90l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/>
+  </g>
+</svg>

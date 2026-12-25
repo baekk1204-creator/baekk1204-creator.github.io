@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="산책길에 앉아 있는 귀여운 고양이 일러스트">
+  <rect width="800" height="600" fill="#E3F2E8"/>
+
+  <!-- 해 -->
+  <circle cx="640" cy="120" r="52" fill="#FFD45C"/>
+  <circle cx="640" cy="120" r="74" fill="#FFD45C" opacity="0.22"/>
+
+  <!-- 구름 -->
+  <g fill="#FFFFFF" opacity="0.9">
+    <ellipse cx="170" cy="126" rx="58" ry="24"/>
+    <ellipse cx="214" cy="110" rx="40" ry="24"/>
+    <ellipse cx="126" cy="110" rx="32" ry="19"/>
+    <ellipse cx="420" cy="90" rx="44" ry="18"/>
+    <ellipse cx="452" cy="78" rx="28" ry="16"/>
+  </g>
+
+  <!-- 언덕 -->
+  <path d="M0 410c140-70 270-84 400-52 150 38 270 24 400-24v266H0V410Z" fill="#BFE3C6"/>
+  <path d="M0 470c160-44 320-50 470-22 120 22 230 16 330-16v168H0V470Z" fill="#A6D6B2"/>
+
+  <!-- 작은 꽃들 -->
+  <g>
+    <circle cx="120" cy="470" r="10" fill="#FFFFFF"/>
+    <circle cx="120" cy="470" r="4" fill="#FBE7A1"/>
+    <circle cx="152" cy="492" r="8" fill="#F7B8C4"/>
+    <circle cx="152" cy="492" r="3" fill="#FFFFFF"/>
+    <circle cx="664" cy="452" r="10" fill="#FFFFFF"/>
+    <circle cx="664" cy="452" r="4" fill="#FBE7A1"/>
+    <circle cx="700" cy="478" r="8" fill="#F7B8C4"/>
+    <circle cx="700" cy="478" r="3" fill="#FFFFFF"/>
+    <circle cx="592" cy="498" r="7" fill="#FFFFFF"/>
+    <circle cx="592" cy="498" r="3" fill="#FBE7A1"/>
+  </g>
+
+  <!-- 돌담 -->
+  <rect x="70" y="330" width="660" height="110" rx="30" fill="#F1DFC8"/>
+  <rect x="70" y="330" width="660" height="34" rx="17" fill="#FFF3E2"/>
+  <g fill="none" stroke="#E4C9AA" stroke-width="5" stroke-linecap="round">
+    <path d="M200 364v76"/>
+    <path d="M340 364v76"/>
+    <path d="M480 364v76"/>
+    <path d="M620 364v76"/>
+  </g>
+
+  <!-- 고양이 몸통 -->
+  <ellipse cx="400" cy="388" rx="104" ry="74" fill="#FFF9F2"/>
+  <!-- 꼬리 -->
+  <path d="M492 410c58 6 92-24 86-70 24 64-14 112-90 108Z" fill="#FFE3D0"/>
+  <!-- 머리 -->
+  <circle cx="400" cy="288" r="86" fill="#FFF9F2"/>
+  <!-- 귀 -->
+  <path d="M332 230c-6-38 2-62 12-66 16 8 36 26 46 46Z" fill="#FFF9F2"/>
+  <path d="M468 230c6-38-2-62-12-66-16 8-36 26-46 46Z" fill="#FFF9F2"/>
+  <path d="M342 224c-3-22 1-36 6-40 10 6 20 16 26 28Z" fill="#F7B8C4"/>
+  <path d="M458 224c3-22-1-36-6-40-10 6-20 16-26 28Z" fill="#F7B8C4"/>
+  <!-- 이마 줄무늬 -->
+  <path d="M376 212c2 14 4 24 8 32M400 206v34M424 212c-2 14-4 24-8 32" fill="none" stroke="#F4D3B8" stroke-width="7" stroke-linecap="round"/>
+  <!-- 눈 -->
+  <ellipse cx="366" cy="292" rx="13" ry="15" fill="#4A3F3A"/>
+  <ellipse cx="434" cy="292" rx="13" ry="15" fill="#4A3F3A"/>
+  <circle cx="370" cy="287" r="5" fill="#FFFFFF"/>
+  <circle cx="438" cy="287" r="5" fill="#FFFFFF"/>
+  <!-- 볼 -->
+  <ellipse cx="340" cy="318" rx="15" ry="9" fill="#F7B8C4" opacity="0.8"/>
+  <ellipse cx="460" cy="318" rx="15" ry="9" fill="#F7B8C4" opacity="0.8"/>
+  <!-- 코 / 입 -->
+  <path d="M394 312h12l-6 8Z" fill="#E88A9D"/>
+  <path d="M400 320c0 9-10 13-18 10M400 320c0 9 10 13 18 10" fill="none" stroke="#4A3F3A" stroke-width="4" stroke-linecap="round"/>
+  <!-- 수염 -->
+  <path d="M330 312l-42-10M330 322l-44 4M470 312l42-10M470 322l44 4" fill="none" stroke="#D9C3B2" stroke-width="4" stroke-linecap="round"/>
+  <!-- 앞발 -->
+  <ellipse cx="366" cy="446" rx="26" ry="16" fill="#FFF9F2"/>
+  <ellipse cx="434" cy="446" rx="26" ry="16" fill="#FFF9F2"/>
+  <path d="M356 446v10M366 448v10M376 446v10M424 446v10M434 448v10M444 446v10" fill="none" stroke="#E8D5C4" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- 발자국 -->
+  <g fill="#FFFFFF" opacity="0.85">
+    <ellipse cx="112" cy="372" rx="12" ry="10"/>
+    <circle cx="96" cy="358" r="5"/><circle cx="108" cy="352" r="5"/><circle cx="120" cy="352" r="5"/><circle cx="130" cy="360" r="5"/>
+    <ellipse cx="64" cy="330" rx="9" ry="8"/>
+    <circle cx="52" cy="320" r="4"/><circle cx="62" cy="315" r="4"/><circle cx="72" cy="316" r="4"/><circle cx="80" cy="322" r="4"/>
+  </g>
+
+  <!-- 반짝이 -->
+  <path d="M280 120l8 20 20 8-20 8-8 20-8-20-20-8 20-8Z" fill="#FFFFFF" opacity="0.9"/>
+  <path d="M520 170l6 14 14 6-14 6-6 14-6-14-14-6 14-6Z" fill="#FFFFFF" opacity="0.8"/>
+</svg>

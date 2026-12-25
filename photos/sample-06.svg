@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="촛불을 켠 작은 생일 케이크 일러스트">
+  <rect width="800" height="600" fill="#FDE3E8"/>
+
+  <!-- 가랜드 -->
+  <path d="M40 70c120 60 240 70 360 40s240-70 360-40" fill="none" stroke="#C9B7A5" stroke-width="5"/>
+  <g>
+    <path d="M100 96l22 4-12 28Z" fill="#F7B8C4"/>
+    <path d="M180 114l22 2-14 28Z" fill="#FBE7A1"/>
+    <path d="M270 122l22 0-16 28Z" fill="#BFE3C6"/>
+    <path d="M360 116l22-2-18 28Z" fill="#F7B8C4"/>
+    <path d="M450 100l22-4-20 28Z" fill="#FBE7A1"/>
+    <path d="M540 78l22-6-24 30Z" fill="#BFE3C6"/>
+    <path d="M630 62l20-10-26 34Z" fill="#F7B8C4"/>
+  </g>
+
+  <!-- 꽃가루 / 반짝이 -->
+  <g fill="#FFFFFF" opacity="0.95">
+    <path d="M130 220l7 17 17 7-17 7-7 17-7-17-17-7 17-7Z"/>
+    <path d="M660 200l6 14 14 6-14 6-6 14-6-14-14-6 14-6Z"/>
+    <path d="M590 330l5 12 12 5-12 5-5 12-5-12-12-5 12-5Z"/>
+    <path d="M180 340l5 12 12 5-12 5-5 12-5-12-12-5 12-5Z"/>
+  </g>
+  <g fill="#F7B8C4">
+    <circle cx="240" cy="250" r="9"/><circle cx="560" cy="260" r="9"/>
+    <circle cx="300" cy="170" r="7"/><circle cx="510" cy="170" r="7"/>
+  </g>
+  <g fill="#FBE7A1">
+    <circle cx="210" cy="300" r="8"/><circle cx="620" cy="290" r="8"/>
+    <circle cx="400" cy="140" r="8"/>
+  </g>
+
+  <!-- 촛불 빛 -->
+  <circle cx="400" cy="236" r="70" fill="#FFD45C" opacity="0.35"/>
+  <circle cx="400" cy="236" r="42" fill="#FFD45C" opacity="0.4"/>
+
+  <!-- 접시 -->
+  <ellipse cx="400" cy="536" rx="250" ry="40" fill="#FFFFFF"/>
+  <ellipse cx="400" cy="530" rx="250" ry="40" fill="#FFF9F2" stroke="#F1E3D6" stroke-width="5"/>
+
+  <!-- 케이크 접시 받침대 -->
+  <rect x="330" y="500" width="140" height="26" rx="12" fill="#F1E3D6"/>
+
+  <!-- 케이크 몸통 -->
+  <rect x="210" y="340" width="380" height="170" rx="34" fill="#FFF1CC"/>
+  <!-- 크림 윗면 -->
+  <path d="M210 374c0-30 26-50 58-50h264c32 0 58 20 58 50 0 18-28 30-64 30H274c-36 0-64-12-64-30Z" fill="#FFFFFF"/>
+  <!-- 흘러내리는 크림 -->
+  <path d="M210 384c20 26 48 10 66 30 16 18 44 6 60 22 18 18 44 2 62 18 16 14 42 4 58 14 14 10 38 4 52-10 12-12 36-8 44-28 10-26 36-14 38-46v-10H210v10Z" fill="#FFFFFF"/>
+  <!-- 딸기 장식 -->
+  <g>
+    <path d="M282 400c-14-12-14-30 0-38 14-6 30 0 34 14 4 16-12 32-34 24Z" fill="#F08A8A"/>
+    <path d="M282 362c6-8 14-10 22-8" fill="none" stroke="#7FC1A8" stroke-width="6" stroke-linecap="round"/>
+    <path d="M518 400c14-12 14-30 0-38-14-6-30 0-34 14-4 16 12 32 34 24Z" fill="#F08A8A"/>
+    <path d="M518 362c-6-8-14-10-22-8" fill="none" stroke="#7FC1A8" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <!-- 케이크 옆 줄무늬 -->
+  <g fill="#F7B8C4">
+    <circle cx="262" cy="476" r="10"/><circle cx="316" cy="486" r="10"/><circle cx="370" cy="476" r="10"/>
+    <circle cx="424" cy="486" r="10"/><circle cx="478" cy="476" r="10"/><circle cx="532" cy="486" r="10"/>
+  </g>
+
+  <!-- 초 -->
+  <rect x="376" y="284" width="14" height="70" rx="7" fill="#F7B8C4"/>
+  <rect x="410" y="284" width="14" height="70" rx="7" fill="#BFE3C6"/>
+  <path d="M376 302h14M376 322h14M410 302h14M410 322h14" stroke="#FFFFFF" stroke-width="5" opacity="0.9"/>
+  <!-- 불꽃 -->
+  <path d="M383 244c12 14 18 24 0 34-18-10-12-20 0-34Z" fill="#FFD45C"/>
+  <path d="M383 258c6 8 8 14 0 18-8-4-6-10 0-18Z" fill="#FFF1CC"/>
+  <path d="M417 244c12 14 18 24 0 34-18-10-12-20 0-34Z" fill="#FFD45C"/>
+  <path d="M417 258c6 8 8 14 0 18-8-4-6-10 0-18Z" fill="#FFF1CC"/>
+
+  <!-- 하트 -->
+  <path d="M470 228c-8-8-22-3-22-12 0-6 5-9 10-7 5 1 9 5 12 9 4-4 8-8 13-9 5-2 9 1 9 7 0 9-14 4-22 12Z" fill="#F7B8C4"/>
+  <path d="M318 228c-6-6-16-2-16-9 0-4 4-6 7-5 4 1 6 4 9 7 3-3 6-6 10-7 4-1 7 1 7 5 0 7-11 3-17 9Z" fill="#FBE7A1"/>
+</svg>
