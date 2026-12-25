@@ -66,7 +66,7 @@
     </header>
 
     <main class="main">
-      <section class="toolbar" id="toolbar" aria-label="사진 찾기와 정렬">
+      <section class="toolbar" id="toolbar" aria-label="사진 찾기, 정렬, 보기 방식">
         <div class="tabs" id="categoryTabs" role="tablist" aria-label="앨범 카테고리"></div>
         <div class="tools">
           <label class="search" for="searchInput">
@@ -80,6 +80,10 @@
               <option value="oldest">오래된순</option>
             </select>
           </label>
+          <div class="viewtoggle" id="gridToggle" role="group" aria-label="사진 보기 칸 수">
+            <button class="viewtoggle__btn" type="button" data-cols="3" aria-pressed="true">3칸</button>
+            <button class="viewtoggle__btn" type="button" data-cols="5" aria-pressed="false">5칸</button>
+          </div>
         </div>
       </section>
 
@@ -94,7 +98,7 @@
         <button class="btn btn--soft" id="noPhotosUploadBtn" type="button">＋ 첫 사진 올리기</button>
       </div>
 
-      <div class="gallery" id="gallery" aria-label="사진 목록"></div>
+      <div class="gallery" id="gallery" data-cols="3" aria-label="사진 목록"></div>
 
       <div class="empty" id="emptyState" hidden>
         <div class="empty__face" aria-hidden="true">🐰</div>
@@ -201,7 +205,7 @@
           <textarea id="uploadMemo" name="memo" rows="2" maxlength="500" placeholder="그날의 기억을 한 줄 남겨보세요"></textarea>
         </label>
 
-        <p class="upload-hint">여러 장을 고르면 촬영일·카테고리·장소·메모는 함께 저장돼요. 제목을 비워두면 사진마다 파일명(또는 날짜)으로 자동으로 붙어요.<br />이미 있는 사진과 이름(상품명)이나 사진이 겹치면, 기존 사진과 나란히 보여주고 건너뛸지 다른 이름으로 저장할지 물어봐요.</p>
+        <p class="upload-hint">여러 장을 고르면 촬영일·카테고리·장소·메모는 함께 저장돼요. 제목을 비워두면 사진마다 파일명(또는 날짜)으로 자동으로 붙어요.<br />이미 있는 사진과 이름(상품명)이나 사진이 겹치면, 기존 사진과 나란히 보여주고 건너뛸지 다른 이름으로 저장할지 물어봐요.<br />사진은 올릴 때 긴 변 1600px·JPEG 품질 85%로 가볍게 자동 최적화돼요. (300KB 이하 사진은 원본 그대로)</p>
 
         <div class="upload-status" id="uploadStatus" hidden>
           <div class="progress" id="uploadProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
