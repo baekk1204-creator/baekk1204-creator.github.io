@@ -1,0 +1,72 @@
+{
+  "title": "지연님의 사진첩",
+  "subtitle": "귀엽고 소소한 순간들을 모아두는 곳",
+  "photos": [
+    {
+      "id": "sample-01",
+      "src": "photos/sample-01.svg",
+      "title": "햇살 좋은 오후",
+      "date": "2026-12-21",
+      "category": "일상",
+      "place": "동네 카페 창가 자리",
+      "memo": "라테 한 잔 들고 멍하니 앉아 있기 딱 좋은 오후였어.",
+      "tags": ["카페", "라테", "오후"],
+      "sample": true
+    },
+    {
+      "id": "sample-02",
+      "src": "photos/sample-02.svg",
+      "title": "산책길의 고양이",
+      "date": "2026-12-14",
+      "category": "일상",
+      "place": "내삼미동 산책길",
+      "memo": "나를 보고 놀란 척하더니 금세 다가와서 발밑에 앉았다.",
+      "tags": ["고양이", "산책"],
+      "sample": true
+    },
+    {
+      "id": "sample-03",
+      "src": "photos/sample-03.svg",
+      "title": "바다로 가는 길",
+      "date": "2026-11-29",
+      "category": "여행",
+      "place": "서해안 드라이브",
+      "memo": "차창 밖으로 반짝이는 바다를 보며 듣던 노래가 아직도 생각나.",
+      "tags": ["바다", "드라이브", "노을"],
+      "sample": true
+    },
+    {
+      "id": "sample-04",
+      "src": "photos/sample-04.svg",
+      "title": "노을 진 공항",
+      "date": "2026-11-08",
+      "category": "여행",
+      "place": "공항 활주로",
+      "memo": "떠나기 전 마지막으로 본 하늘이 유난히 예뻤던 날.",
+      "tags": ["공항", "노을", "비행기"],
+      "sample": true
+    },
+    {
+      "id": "sample-05",
+      "src": "photos/sample-05.svg",
+      "title": "첫 눈 오는 날",
+      "date": "2026-10-27",
+      "category": "기록",
+      "place": "집 앞마당",
+      "memo": "첫 눈이 와서 코코아를 들고 한참 서서 바라봤다.",
+      "tags": ["첫눈", "겨울", "집"],
+      "sample": true
+    },
+    {
+      "id": "sample-06",
+      "src": "photos/sample-06.svg",
+      "title": "촛불 켜는 밤",
+      "date": "2026-09-12",
+      "category": "기록",
+      "place": "우리 집",
+      "memo": "작은 케이크에 촛불 두 개. 소원은 비밀이에요.",
+      "tags": ["케이크", "생일", "촛불"],
+      "sample": true
+    }
+  ]
+}

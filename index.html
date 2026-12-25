@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#FFF9F2" />
+  <meta name="description" content="백지연님의 귀엽고 편리한 나만의 웹 사진첩" />
+  <title>지연님의 사진첩 📸</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#gallery">사진 목록으로 바로 가기</a>
+
+  <header class="hero">
+    <div class="hero__blob hero__blob--pink" aria-hidden="true"></div>
+    <div class="hero__blob hero__blob--butter" aria-hidden="true"></div>
+    <div class="hero__inner">
+      <span class="hero__badge">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.3-8.6C1.1 9.3 3 5.6 6.6 5.1c2.1-.3 4 .7 5.4 2.2 1.4-1.5 3.3-2.5 5.4-2.2 3.6.5 5.5 4.2 3.9 7.3C19.2 16.4 12 21 12 21Z" fill="currentColor"/></svg>
+        photo diary
+      </span>
+      <h1 class="hero__title" id="albumTitle">지연님의 사진첩</h1>
+      <p class="hero__sub" id="albumSubtitle">귀엽고 소소한 순간들을 모아두는 곳</p>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="toolbar" aria-label="사진 찾기와 정렬">
+      <div class="tabs" id="categoryTabs" role="tablist" aria-label="앨범 카테고리"></div>
+      <div class="tools">
+        <label class="search" for="searchInput">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input id="searchInput" type="search" placeholder="제목·장소·메모 검색" autocomplete="off" aria-label="사진 검색" />
+        </label>
+        <label class="sort" for="sortSelect">
+          <span class="sr-only">정렬 방식</span>
+          <select id="sortSelect" aria-label="정렬 방식">
+            <option value="newest">최신순</option>
+            <option value="oldest">오래된순</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <div class="notice" id="sampleNotice" hidden>
+      <span class="notice__icon" aria-hidden="true">🧸</span>
+      <p>지금은 <strong>예시 카드</strong>로 채워져 있어요. 실제 사진을 보내주시면 이 자리에 차곡차곡 담을게요.</p>
+    </div>
+
+    <p class="result-count" id="resultCount" aria-live="polite"></p>
+
+    <div class="gallery" id="gallery" aria-label="사진 목록"></div>
+
+    <div class="empty" id="emptyState" hidden>
+      <div class="empty__face" aria-hidden="true">🐰</div>
+      <p class="empty__title">찾는 사진이 없어요</p>
+      <p class="empty__sub">검색어나 카테고리를 바꿔서 다시 찾아볼까요?</p>
+      <button class="btn btn--soft" id="resetFilterBtn" type="button">전체 보기</button>
+    </div>
+
+    <div class="error" id="errorState" hidden>
+      <p>사진 목록을 불러오지 못했어요. 잠시 후 새로고침해 주세요.</p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p class="footer__heart">made with <span aria-hidden="true">♥</span> for 지연</p>
+    <p class="footer__hint">새 사진은 <code>photos/</code> 폴더에 넣고 <code>photos.json</code>에 한 줄 추가하면 자동으로 나타나요.</p>
+  </footer>
+
+  <!-- 라이트박스 -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="사진 크게 보기" hidden>
+    <div class="lightbox__backdrop" data-close="true"></div>
+    <div class="lightbox__panel">
+      <button class="lightbox__close" id="lbClose" type="button" aria-label="닫기 (ESC)">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </button>
+      <div class="lightbox__stage">
+        <button class="lightbox__nav lightbox__nav--prev" id="lbPrev" type="button" aria-label="이전 사진 (←)">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <img class="lightbox__img" id="lbImg" src="" alt="" />
+        <button class="lightbox__nav lightbox__nav--next" id="lbNext" type="button" aria-label="다음 사진 (→)">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="lightbox__info">
+        <div class="lightbox__top">
+          <span class="chip chip--category" id="lbCategory"></span>
+          <span class="lightbox__counter" id="lbCounter"></span>
+        </div>
+        <h2 class="lightbox__title" id="lbTitle"></h2>
+        <p class="lightbox__meta">
+          <span id="lbDate"></span>
+          <span class="dot" aria-hidden="true">·</span>
+          <span id="lbPlace"></span>
+        </p>
+        <p class="lightbox__memo" id="lbMemo"></p>
+        <div class="lightbox__tags" id="lbTags"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
