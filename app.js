@@ -2082,13 +2082,10 @@
       }
       var entry = { file: file, url: url, status: "", exif: null, exifDone: false, takenDate: "" };
       state.pending.push(entry);
-      window.__pbDebugFile = file;
       // 사진 파일의 EXIF에서 촬영일·GPS 위치를 읽어요 (JPEG)
       readExifFile(file).then(function (exif) {
         entry.exif = exif;
         entry.exifDone = true;
-        window.__pbDebugExif = exif;
-        window.__pbDebug = { parseExifBuffer: parseExifBuffer, parseTiffExif: parseTiffExif, readExifFile: readExifFile };
         if (!els.uploadModal.hidden && state.pending.indexOf(entry) !== -1) renderFileList();
       });
     });
