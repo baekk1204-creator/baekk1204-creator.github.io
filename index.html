@@ -101,10 +101,18 @@
               <select id="monthSelect" aria-label="월별 보기"></select>
             </label>
           </div>
+          <div class="filterbar__group regionfilter" id="regionGroup">
+            <span class="filterbar__label" aria-hidden="true">📍</span>
+            <label class="filterbar__select" for="regionSelect">
+              <span class="sr-only">지역별 보기</span>
+              <select id="regionSelect" aria-label="지역별 보기"></select>
+            </label>
+          </div>
           <div class="filterbar__group peoplefilter" id="peopleGroup" hidden>
             <span class="filterbar__label" aria-hidden="true">👤</span>
             <div class="chips" id="peopleFilter" role="group" aria-label="인물별 보기"></div>
           </div>
+          <p class="filterbar__hint" id="regionHint" hidden>장소·위치가 있는 사진이 생기면 지역별로 모아볼 수 있어요. 사진 정보 수정에서 장소를 넣거나, 위치(GPS)가 있는 사진을 올리면 지역명이 자동으로 채워져요.</p>
           <button class="toolbtn toolbtn--ghost filterbar__opt" id="optimizeOpenBtn" type="button">⚡ 기존 사진 가볍게</button>
         </div>
       </section>
@@ -135,6 +143,7 @@
       <div class="gallery" id="gallery" data-cols="3" aria-label="사진 목록"></div>
 
       <section class="mapview" id="mapView" aria-label="지도로 사진 보기" hidden>
+        <div class="mapview__regions" id="mapRegions" role="group" aria-label="지역별로 보기" hidden></div>
         <p class="mapview__note" id="mapNote" hidden></p>
         <div class="mapview__canvas" id="mapCanvas"></div>
       </section>
@@ -281,7 +290,7 @@
           <textarea id="uploadMemo" name="memo" rows="2" maxlength="500" placeholder="그날의 기억을 한 줄 남겨보세요"></textarea>
         </label>
 
-        <p class="upload-hint">여러 장을 고르면 카테고리·장소·메모·인물 태그는 함께 저장돼요. 제목을 비워두면 사진마다 파일명(또는 날짜)으로 자동으로 붙어요.<br />촬영일을 비워두면 사진마다 EXIF 촬영일(없으면 파일 날짜)로 자동 저장되고, 날짜를 직접 고르면 모든 사진에 그 날짜가 들어가요. 사진에 위치(GPS) 정보가 있으면 함께 저장돼요.<br />이미 있는 사진과 이름(상품명)이나 사진이 겹치면, 기존 사진과 나란히 보여주고 건너뛸지 다른 이름으로 저장할지 물어봐요.<br />사진은 올릴 때 긴 변 1600px·JPEG 품질 85%로 가볍게 자동 최적화되고, 목록용 400px 썸네일도 함께 만들어요. (300KB 이하 사진은 원본 그대로)</p>
+        <p class="upload-hint">여러 장을 고르면 카테고리·장소·메모·인물 태그는 함께 저장돼요. 제목을 비워두면 사진마다 파일명(또는 날짜)으로 자동으로 붙어요.<br />촬영일을 비워두면 사진마다 EXIF 촬영일(없으면 파일 날짜)로 자동 저장되고, 날짜를 직접 고르면 모든 사진에 그 날짜가 들어가요. 사진에 위치(GPS) 정보가 있으면 함께 저장되고, 장소를 비워두었다면 그 위치로 시/구/동 지역명이 자동으로 채워져요(무료 OpenStreetMap).<br />이미 있는 사진과 이름(상품명)이나 사진이 겹치면, 기존 사진과 나란히 보여주고 건너뛸지 다른 이름으로 저장할지 물어봐요.<br />사진은 올릴 때 긴 변 1600px·JPEG 품질 85%로 가볍게 자동 최적화되고, 목록용 400px 썸네일도 함께 만들어요. (300KB 이하 사진은 원본 그대로)</p>
 
         <div class="upload-status" id="uploadStatus" hidden>
           <div class="progress" id="uploadProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">

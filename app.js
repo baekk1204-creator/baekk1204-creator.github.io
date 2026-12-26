@@ -26,6 +26,8 @@
   var LEAFLET_JS_URL = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js";
   var OSM_TILES_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
   var NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
+  var NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse";
+  var NOMINATIM_MIN_INTERVAL = 1100; // Nominatim 예절: 1초에 1번 이하로 요청
   var PEOPLE_MAX = 20; // 인물 태그 한 이름 최대 길이
   var DEFAULT_EMAIL = "baekk1204@gmail.com";
   var ALL_LABEL = "전체";
@@ -58,6 +60,7 @@
     year: "",
     month: "",
     person: "",
+    region: "", // 지역/장소 필터 (placeRegionOf 결과)
     viewMode: "grid", // "grid" | "map"
     selectMode: false,
     selected: {}, // photo.id -> true
@@ -102,6 +105,8 @@
   var dupUsage = null; // { total, originals, thumbs, count, source } | null
   var dupUsageSeq = 0; // 늦게 도착한 용량 조회 무시용
   var odList = []; // 이맘때 사진 목록
+  var reverseGeocodeCache = {}; // "lat3,lng3" -> 지역명 (실패는 "")
+  var lastReverseAt = 0; // Nominatim 역지오코딩 마지막 요청 시각
   var slideshowState = {
     list: [],
     index: 0,
@@ -375,6 +380,7 @@
     state.year = "";
     state.month = "";
     state.person = "";
+    state.region = "";
     state.onThisDay = false;
     state.otdIds = {};
     state.otdCount = 0;
@@ -752,6 +758,158 @@
     });
   }
 
+  /* ---------- 지역/장소 (시·군·구 단위 묶기 + GPS 역지오코딩) ---------- */
+
+  // 사진의 place에서 지역 묶음 이름을 만들어요.
+  // "오산시 내삼미동" → "오산시", "수원시 팔달구 인계동" → "수원시 팔달구", 행정구역이 없는 장소명은 그대로.
+  function placeRegionOf(photo) {
+    var place = String((photo && photo.place) || "").trim();
+    if (!place) return "";
+    var tokens = place.split(/[\s,]+/).filter(Boolean);
+    var city = "";
+    var district = "";
+    for (var i = 0; i < tokens.length && i < 5; i++) {
+      var t = tokens[i];
+      if (!city && !district && /(도)$/.test(t) && !/(시|군|구)$/.test(t)) continue; // 경기도 등 도는 건너뜀
+      if (!city && /(시|군)$/.test(t)) {
+        city = t;
+        continue;
+      }
+      if (!district && /구$/.test(t)) {
+        district = t;
+        break;
+      }
+      if (city) break; // 시·군 다음에 구가 아니면 동·읍·면이므로 여기까지만
+      return place; // 행정구역 표기가 아닌 장소명은 장소명 그대로 지역으로
+    }
+    if (city && district) return city + " " + district;
+    if (city) return city;
+    if (district) return district;
+    return place;
+  }
+
+  function getRegions() {
+    var counts = {};
+    state.photos.forEach(function (p) {
+      var region = placeRegionOf(p);
+      if (!region) return;
+      counts[region] = (counts[region] || 0) + 1;
+    });
+    return Object.keys(counts)
+      .map(function (k) {
+        return { value: k, count: counts[k] };
+      })
+      .sort(function (a, b) {
+        if (b.count !== a.count) return b.count - a.count;
+        return a.value.localeCompare(b.value, "ko");
+      });
+  }
+
+  function renderMapRegions() {
+    if (!els.mapRegions) return;
+    var regions = getRegions();
+    els.mapRegions.innerHTML = "";
+    if (!regions.length) {
+      els.mapRegions.hidden = true;
+      return;
+    }
+    els.mapRegions.hidden = false;
+    var all = document.createElement("button");
+    all.type = "button";
+    all.className = "chipbtn";
+    all.dataset.mapRegion = "";
+    all.setAttribute("aria-pressed", state.region === "" ? "true" : "false");
+    all.textContent = "📍 전체 지역";
+    els.mapRegions.appendChild(all);
+    regions.forEach(function (r) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chipbtn";
+      b.dataset.mapRegion = r.value;
+      b.setAttribute("aria-pressed", state.region === r.value ? "true" : "false");
+      b.textContent = r.value + " (" + r.count + ")";
+      els.mapRegions.appendChild(b);
+    });
+  }
+
+  // Nominatim reverse 결과(address)에서 "시/구/동" 형태의 한국어 지역명을 만들어요.
+  function koreanRegionFromReverse(data) {
+    if (!data) return "";
+    var a = data.address || {};
+    function clean(v) {
+      return String(v || "").trim();
+    }
+    var city = clean(a.city) || clean(a.municipality) || clean(a.county) || "";
+    var district = "";
+    if (clean(a.city) || clean(a.municipality)) {
+      district = clean(a.city_district) || clean(a.borough) || clean(a.district) || clean(a.county) || "";
+    } else {
+      district = clean(a.city_district) || clean(a.borough) || clean(a.district) || "";
+    }
+    var dong =
+      clean(a.suburb) ||
+      clean(a.town) ||
+      clean(a.village) ||
+      clean(a.quarter) ||
+      clean(a.neighbourhood) ||
+      clean(a.hamlet) ||
+      "";
+    var parts = [];
+    [city, district, dong].forEach(function (p) {
+      if (p && parts.indexOf(p) === -1) parts.push(p);
+    });
+    var out = parts.slice(0, 3).join(" ");
+    if (out) return out;
+    var fallback = String(data.display_name || "")
+      .split(",")
+      .map(function (s) {
+        return s.trim();
+      })
+      .filter(Boolean);
+    return fallback.slice(0, 3).reverse().join(" ");
+  }
+
+  // GPS 좌표 → 한국어 지역명 (같은 좌표는 한 번만, 1초 간격, 실패해도 빈 문자열로 계속)
+  function reverseRegionName(lat, lng) {
+    if (lat === null || lat === undefined || lng === null || lng === undefined) return Promise.resolve("");
+    var nlat = Number(lat);
+    var nlng = Number(lng);
+    if (!isFinite(nlat) || !isFinite(nlng)) return Promise.resolve("");
+    var key = nlat.toFixed(3) + "," + nlng.toFixed(3);
+    if (Object.prototype.hasOwnProperty.call(reverseGeocodeCache, key)) {
+      return Promise.resolve(reverseGeocodeCache[key] || "");
+    }
+    var wait = Math.max(0, NOMINATIM_MIN_INTERVAL - (Date.now() - lastReverseAt));
+    return new Promise(function (resolve) {
+      window.setTimeout(resolve, wait);
+    })
+      .then(function () {
+        lastReverseAt = Date.now();
+        var url =
+          NOMINATIM_REVERSE_URL +
+          "?format=jsonv2&lat=" +
+          encodeURIComponent(nlat) +
+          "&lon=" +
+          encodeURIComponent(nlng) +
+          "&accept-language=ko";
+        return fetch(url, { headers: { Accept: "application/json" } });
+      })
+      .then(function (res) {
+        if (!res || !res.ok) throw new Error("reverse geocode " + (res ? res.status : "failed"));
+        return res.json();
+      })
+      .then(function (data) {
+        var name = koreanRegionFromReverse(data);
+        reverseGeocodeCache[key] = name;
+        return name;
+      })
+      .catch(function (err) {
+        console.warn("역지오코딩 실패 — 장소 없이 업로드해요", err);
+        reverseGeocodeCache[key] = "";
+        return "";
+      });
+  }
+
   function fillSelect(select, options, placeholder) {
     select.innerHTML = "";
     var first = document.createElement("option");
@@ -796,8 +954,7 @@
     els.monthSelect.value = state.month;
 
     var people = getPeople();
-    if (state.person && people.indexOf(state.person) === -1) state.person = "";
-    els.peopleFilter.innerHTML = "";
+    if (state.person && people.indexOf(state.person) === -1) state.person = "";    els.peopleFilter.innerHTML = "";
     els.peopleGroup.hidden = people.length === 0;
     if (people.length) {
       var all = document.createElement("button");
@@ -817,6 +974,23 @@
         els.peopleFilter.appendChild(b);
       });
     }
+
+    // 지역/장소 필터
+    var regions = getRegions();
+    var regionValues = regions.map(function (r) {
+      return r.value;
+    });
+    if (state.region && regionValues.indexOf(state.region) === -1) state.region = "";
+    fillSelect(
+      els.regionSelect,
+      regions.map(function (r) {
+        return { value: r.value, label: r.value + " (" + r.count + "장)" };
+      }),
+      regions.length ? "전체 지역" : "지역 정보 없음"
+    );
+    els.regionSelect.value = state.region;
+    els.regionSelect.disabled = regions.length === 0;
+    els.regionHint.hidden = regions.length !== 0;
   }
 
   /* ---------- 필터 / 정렬 ---------- */
@@ -830,6 +1004,7 @@
       if (state.year && String(p.date || "").slice(0, 4) !== state.year) return false;
       if (state.month && String(p.date || "").slice(5, 7) !== state.month) return false;
       if (state.person && (p.people || []).indexOf(state.person) === -1) return false;
+      if (state.region && placeRegionOf(p) !== state.region) return false;
       if (state.onThisDay && !state.otdIds[p.id]) return false;
       if (
         terms.length &&
@@ -2293,8 +2468,18 @@
       );
     }
 
-    return Promise.all(uploads)
-      .then(function (results) {
+    // 장소를 비워두었고 GPS가 있으면, 무료 역지오코딩으로 "시/구/동" 지역명을 자동으로 채워요.
+    // (실패해도 빈 장소로 업로드는 그대로 진행)
+    var placePromise = meta.place
+      ? Promise.resolve(meta.place)
+      : hasGps
+        ? reverseRegionName(exif.lat, exif.lng)
+        : Promise.resolve("");
+
+    return Promise.all([Promise.all(uploads), placePromise])
+      .then(function (all) {
+        var results = all[0];
+        var resolvedPlace = all[1] || "";
         for (var i = 0; i < results.length; i++) {
           if (results[i] && results[i].error) throw results[i].error;
         }
@@ -2302,7 +2487,7 @@
           title: title,
           category: meta.category,
           taken_date: entry.takenDate || meta.takenDate || null,
-          place: meta.place || null,
+          place: resolvedPlace || null,
           memo: meta.memo || null,
           storage_path: path,
           thumb_path: thumbPath,
@@ -2676,6 +2861,7 @@
   function renderMap() {
     if (state.viewMode !== "map" || !els.mapView) return;
     els.mapView.hidden = false;
+    renderMapRegions();
     var seq = state.pageSeq;
     loadLeaflet()
       .then(function (L) {
@@ -3769,6 +3955,7 @@
       state.year = "";
       state.month = "";
       state.person = "";
+      state.region = "";
       state.onThisDay = false;
       els.searchInput.value = "";
       updateTabSelection();
@@ -3824,6 +4011,7 @@
       state.year = "";
       state.month = "";
       state.person = "";
+      state.region = "";
       state.onThisDay = false;
       els.searchInput.value = "";
       els.sortSelect.value = "newest";
@@ -3920,6 +4108,18 @@
     });
     els.monthSelect.addEventListener("change", function () {
       state.month = els.monthSelect.value;
+      refreshView();
+    });
+    els.regionSelect.addEventListener("change", function () {
+      state.region = els.regionSelect.value;
+      refreshView();
+    });
+    els.mapRegions.addEventListener("click", function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest("[data-map-region]") : null;
+      if (!btn) return;
+      var next = btn.dataset.mapRegion || "";
+      state.region = next === state.region ? "" : next;
+      renderFilterControls();
       refreshView();
     });
     els.peopleFilter.addEventListener("click", function (e) {
@@ -4716,6 +4916,7 @@
     state.year = "";
     state.month = "";
     state.person = "";
+    state.region = "";
     els.searchInput.value = "";
     state.onThisDay = true;
     if (state.viewMode === "map") setViewMode("grid");
@@ -5054,10 +5255,14 @@
       filterBar: $("filterBar"),
       yearSelect: $("yearSelect"),
       monthSelect: $("monthSelect"),
+      regionGroup: $("regionGroup"),
+      regionSelect: $("regionSelect"),
+      regionHint: $("regionHint"),
       peopleGroup: $("peopleGroup"),
       peopleFilter: $("peopleFilter"),
       optimizeOpenBtn: $("optimizeOpenBtn"),
       mapView: $("mapView"),
+      mapRegions: $("mapRegions"),
       mapNote: $("mapNote"),
       mapCanvas: $("mapCanvas"),
       selBar: $("selBar"),

@@ -3168,3 +3168,41 @@ body.is-selecting .main {
     font-size: 16px;
   }
 }
+
+/* =========================================================
+   v5 — 위치기반 지역별 사진 보기 (지역/장소 필터 · 지도 지역 칩)
+   ========================================================= */
+
+.filterbar__hint {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--ink-faint);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.mapview__regions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.mapview__regions .chipbtn {
+  height: 36px;
+}
+
+@media (max-width: 600px) {
+  .mapview__regions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-bottom: 2px;
+  }
+
+  .mapview__regions::-webkit-scrollbar {
+    display: none;
+  }
+}
