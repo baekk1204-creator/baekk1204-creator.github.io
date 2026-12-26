@@ -1939,3 +1939,648 @@ button {
     min-height: 44px;
   }
 }
+
+/* =========================================================
+   v3 — 일괄 선택·수정, 연도/월·인물 필터, 지도, 썸네일 최적화
+   ========================================================= */
+
+/* ---------- 툴바 도구 버튼 / 필터 바 ---------- */
+
+.toolbtn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--cream);
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+}
+
+.toolbtn:hover {
+  background: var(--pink-soft);
+  color: var(--ink);
+}
+
+.toolbtn:active {
+  transform: scale(0.97);
+}
+
+.toolbtn[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(74, 63, 58, 0.22);
+}
+
+.toolbtn--ghost {
+  background: #fff;
+}
+
+.toolbtn:focus-visible {
+  outline: 2px solid var(--pink-deep);
+  outline-offset: 2px;
+}
+
+.filterbar {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1.5px dashed var(--line);
+}
+
+.filterbar__group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.filterbar__label {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.filterbar__select select {
+  height: 38px;
+  padding: 0 32px 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%237d6f67' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+  -webkit-appearance: none;
+  appearance: none;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.filterbar__select select:focus-visible {
+  outline: none;
+  border-color: var(--pink);
+  box-shadow: 0 0 0 4px var(--pink-soft);
+}
+
+.chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: 2px;
+  max-width: 100%;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chipbtn {
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.chipbtn:hover {
+  background: var(--pink-soft);
+  color: var(--ink);
+}
+
+.chipbtn[aria-pressed="true"] {
+  background: var(--pink-deep);
+  border-color: var(--pink-deep);
+  color: #fff;
+}
+
+.filterbar__opt {
+  margin-left: auto;
+  height: 38px;
+  font-size: 13px;
+}
+
+/* ---------- 선택 모드 ---------- */
+
+.card__check {
+  display: none;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  background: rgba(54, 41, 35, 0.35);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+
+body.is-selecting .card__check {
+  display: block;
+}
+
+.card.is-selected .card__check {
+  background: var(--pink-deep);
+}
+
+.card.is-selected .card__check::after {
+  content: "✓";
+}
+
+.card.is-selected::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 3px solid var(--pink-deep);
+  border-radius: 5px;
+  background: rgba(232, 138, 157, 0.26);
+  pointer-events: none;
+}
+
+body.is-selecting .card {
+  cursor: pointer;
+}
+
+body.is-selecting .main {
+  padding-bottom: 130px;
+}
+
+.selbar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 55;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 10px;
+  width: min(960px, calc(100vw - 20px));
+  padding: 10px 12px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1.5px solid var(--line);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(8px);
+  animation: popIn 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.selbar__count {
+  padding: 0 4px;
+  color: var(--pink-deep);
+  font-size: 13.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.selbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn--sm {
+  min-height: 38px;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+/* ---------- 지도 보기 ---------- */
+
+.mapview {
+  margin-top: 4px;
+}
+
+.mapview__note {
+  margin: 0 0 10px;
+  padding: 11px 15px;
+  border-radius: 14px;
+  background: var(--butter-soft);
+  border: 1.5px dashed #f0d98c;
+  color: #7c6320;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.mapview__canvas {
+  height: min(72vh, 640px);
+  min-height: 380px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1.5px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  background: var(--cream-deep);
+  z-index: 0;
+}
+
+.leaflet-container {
+  font-family: var(--font);
+}
+
+.mappop {
+  width: 216px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mappop__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+}
+
+.mappop__item img {
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--cream-deep);
+}
+
+.mappop__meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.mappop__title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mappop__date {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-faint);
+}
+
+.mappop__btn {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--pink);
+  background: var(--pink-soft);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.mappop__more {
+  margin: 0;
+  color: var(--ink-faint);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* ---------- 라이트박스: 인물 태그 / 수정 버튼 ---------- */
+
+.lightbox__actions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lightbox__people {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.lightbox__people:empty {
+  display: none;
+}
+
+.chip--person {
+  background: var(--mint-soft);
+  color: #35624a;
+}
+
+.chip--map {
+  border: 0;
+  background: var(--butter-soft);
+  color: #7c6320;
+  cursor: pointer;
+}
+
+.chip--map:hover {
+  background: var(--butter);
+}
+
+/* ---------- 사진 정보 수정 모달 ---------- */
+
+.edit {
+  z-index: 86;
+}
+
+.edit__panel {
+  width: min(560px, 100%);
+}
+
+.edit__sub {
+  margin: -8px 2px 12px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.edit__sub:empty {
+  display: none;
+}
+
+.field__opt {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-faint);
+}
+
+.field__hint {
+  margin: 0;
+  color: var(--ink-faint);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.edit__geocode {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: -4px;
+  padding: 10px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+}
+
+.edit__geocode-row {
+  display: flex;
+  gap: 6px;
+}
+
+.edit__geocode-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  outline: none;
+}
+
+.edit__geocode-row input:focus {
+  background: #fff;
+  border-color: var(--pink);
+  box-shadow: 0 0 0 4px var(--pink-soft);
+}
+
+.edit__search-btn {
+  flex: 0 0 auto;
+  padding: 9px 14px;
+  font-size: 13px;
+}
+
+.edit__results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 168px;
+  overflow-y: auto;
+}
+
+.edit__results li button {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.edit__results li button:hover {
+  background: var(--pink-soft);
+}
+
+.edit__results-note {
+  margin: 0;
+  padding: 6px 2px;
+  color: var(--ink-faint);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.edit__coords {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.edit__coords:empty {
+  display: none;
+}
+
+.edit__coords button {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.edit__coords button:hover {
+  background: var(--pink-soft);
+}
+
+.edit__people-row {
+  display: flex;
+  gap: 6px;
+}
+
+.edit__people-row select {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.edit__people-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ---------- 삭제 확인 모달 ---------- */
+
+.confirm {
+  z-index: 92;
+}
+
+.confirm__panel {
+  width: min(420px, 100%);
+  text-align: center;
+}
+
+.confirm__icon {
+  margin: 2px 0 6px;
+  font-size: 34px;
+  line-height: 1;
+}
+
+.confirm .modal__title {
+  margin: 4px 0 8px;
+}
+
+.confirm__text {
+  margin: 0 0 14px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+.confirm .modal__actions {
+  justify-content: center;
+}
+
+/* ---------- 기존 사진 가볍게 만들기 모달 ---------- */
+
+.opt {
+  z-index: 88;
+}
+
+.opt__panel {
+  width: min(500px, 100%);
+}
+
+.opt__lead {
+  margin: -6px 2px 10px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.opt__facts {
+  margin: 0 0 12px;
+  padding: 10px 14px 10px 26px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.65;
+}
+
+/* ---------- v3 반응형 ---------- */
+
+@media (max-width: 860px) {
+  .tools {
+    flex-wrap: wrap;
+  }
+
+  .filterbar__opt {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .toolbtn {
+    height: 38px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+
+  .filterbar {
+    gap: 6px;
+  }
+
+  .filterbar__select select {
+    height: 36px;
+    font-size: 13px;
+  }
+
+  .mapview__canvas {
+    height: 62vh;
+    min-height: 320px;
+    border-radius: var(--radius-md);
+  }
+
+  .selbar {
+    border-radius: 18px;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .selbar__count {
+    font-size: 12.5px;
+  }
+
+  .selbar__actions .btn--sm {
+    min-height: 36px;
+    padding: 7px 11px;
+    font-size: 12.5px;
+  }
+
+  .edit__people-row select {
+    max-width: 42%;
+  }
+}

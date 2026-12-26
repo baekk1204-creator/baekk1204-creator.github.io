@@ -71,7 +71,7 @@
         <div class="tools">
           <label class="search" for="searchInput">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            <input id="searchInput" type="search" placeholder="제목·장소·메모 검색" autocomplete="off" aria-label="사진 검색" />
+            <input id="searchInput" type="search" placeholder="제목·장소·메모·사람 검색" autocomplete="off" aria-label="사진 검색" />
           </label>
           <label class="sort" for="sortSelect">
             <span class="sr-only">정렬 방식</span>
@@ -84,6 +84,25 @@
             <button class="viewtoggle__btn" type="button" data-cols="3" aria-pressed="true">3칸</button>
             <button class="viewtoggle__btn" type="button" data-cols="5" aria-pressed="false">5칸</button>
           </div>
+          <button class="toolbtn" id="selectModeBtn" type="button" aria-pressed="false">☑️ 선택</button>
+          <button class="toolbtn" id="mapModeBtn" type="button" aria-pressed="false">🗺️ 지도 보기</button>
+        </div>
+        <div class="filterbar" id="filterBar">
+          <div class="filterbar__group" id="periodFilter">
+            <label class="filterbar__select" for="yearSelect">
+              <span class="sr-only">연도별 보기</span>
+              <select id="yearSelect" aria-label="연도별 보기"></select>
+            </label>
+            <label class="filterbar__select" for="monthSelect">
+              <span class="sr-only">월별 보기</span>
+              <select id="monthSelect" aria-label="월별 보기"></select>
+            </label>
+          </div>
+          <div class="filterbar__group peoplefilter" id="peopleGroup" hidden>
+            <span class="filterbar__label" aria-hidden="true">👤</span>
+            <div class="chips" id="peopleFilter" role="group" aria-label="인물별 보기"></div>
+          </div>
+          <button class="toolbtn toolbtn--ghost filterbar__opt" id="optimizeOpenBtn" type="button">⚡ 기존 사진 가볍게</button>
         </div>
       </section>
 
@@ -99,6 +118,11 @@
       </div>
 
       <div class="gallery" id="gallery" data-cols="3" aria-label="사진 목록"></div>
+
+      <section class="mapview" id="mapView" aria-label="지도로 사진 보기" hidden>
+        <p class="mapview__note" id="mapNote" hidden></p>
+        <div class="mapview__canvas" id="mapCanvas"></div>
+      </section>
 
       <div class="empty" id="emptyState" hidden>
         <div class="empty__face" aria-hidden="true">🐰</div>
@@ -148,7 +172,9 @@
         </p>
         <p class="lightbox__memo" id="lbMemo"></p>
         <div class="lightbox__tags" id="lbTags"></div>
+        <div class="lightbox__people" id="lbPeople"></div>
         <div class="lightbox__actions" id="lbDeleteRow">
+          <button class="btn btn--soft" id="lbEdit" type="button">✏️ 정보 수정</button>
           <button class="btn btn--danger-soft" id="lbDelete" type="button">🗑️ 이 사진 삭제</button>
         </div>
         <div class="lightbox__confirm" id="lbDeleteConfirm" hidden>
@@ -187,11 +213,15 @@
             </select>
           </label>
           <label class="field" for="uploadTakenDate">
-            <span class="field__label">촬영일</span>
+            <span class="field__label">촬영일 <small class="field__opt">비우면 사진마다 자동</small></span>
             <input id="uploadTakenDate" name="taken_date" type="date" />
           </label>
         </div>
 
+        <label class="field" for="uploadPeople">
+          <span class="field__label">인물 태그 (사람)</span>
+          <input id="uploadPeople" name="people" type="text" maxlength="120" placeholder="예) 지연, 엄마 (쉼표로 구분)" autocomplete="off" />
+        </label>
         <label class="field" for="uploadTitleInput">
           <span class="field__label">제목 (상품명)</span>
           <input id="uploadTitleInput" name="title" type="text" maxlength="120" placeholder="예: 상품명 또는 제목 (비우면 파일명/날짜)" autocomplete="off" />
@@ -205,7 +235,7 @@
           <textarea id="uploadMemo" name="memo" rows="2" maxlength="500" placeholder="그날의 기억을 한 줄 남겨보세요"></textarea>
         </label>
 
-        <p class="upload-hint">여러 장을 고르면 촬영일·카테고리·장소·메모는 함께 저장돼요. 제목을 비워두면 사진마다 파일명(또는 날짜)으로 자동으로 붙어요.<br />이미 있는 사진과 이름(상품명)이나 사진이 겹치면, 기존 사진과 나란히 보여주고 건너뛸지 다른 이름으로 저장할지 물어봐요.<br />사진은 올릴 때 긴 변 1600px·JPEG 품질 85%로 가볍게 자동 최적화돼요. (300KB 이하 사진은 원본 그대로)</p>
+        <p class="upload-hint">여러 장을 고르면 카테고리·장소·메모·인물 태그는 함께 저장돼요. 제목을 비워두면 사진마다 파일명(또는 날짜)으로 자동으로 붙어요.<br />촬영일을 비워두면 사진마다 EXIF 촬영일(없으면 파일 날짜)로 자동 저장되고, 날짜를 직접 고르면 모든 사진에 그 날짜가 들어가요. 사진에 위치(GPS) 정보가 있으면 함께 저장돼요.<br />이미 있는 사진과 이름(상품명)이나 사진이 겹치면, 기존 사진과 나란히 보여주고 건너뛸지 다른 이름으로 저장할지 물어봐요.<br />사진은 올릴 때 긴 변 1600px·JPEG 품질 85%로 가볍게 자동 최적화되고, 목록용 400px 썸네일도 함께 만들어요. (300KB 이하 사진은 원본 그대로)</p>
 
         <div class="upload-status" id="uploadStatus" hidden>
           <div class="progress" id="uploadProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -263,6 +293,118 @@
       <div class="modal__actions dup__actions">
         <button class="btn btn--ghost" id="dupSkipBtn" type="button">건너뛰기</button>
         <button class="btn btn--primary" id="dupSaveBtn" type="button">다른 이름으로 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 선택한 사진 일괄 작업 바 -->
+  <div class="selbar" id="selBar" role="region" aria-label="선택한 사진 일괄 작업" hidden>
+    <span class="selbar__count" id="selCount" aria-live="polite">0장 선택됨</span>
+    <div class="selbar__actions">
+      <button class="btn btn--ghost btn--sm" id="selAllBtn" type="button">전체 선택</button>
+      <button class="btn btn--ghost btn--sm" id="selClearBtn" type="button">선택 해제</button>
+      <button class="btn btn--soft btn--sm" id="selEditBtn" type="button" disabled>✏️ 일괄 수정</button>
+      <button class="btn btn--danger-soft btn--sm" id="selDeleteBtn" type="button" disabled>🗑️ 일괄 삭제</button>
+    </div>
+  </div>
+
+  <!-- 사진 정보 수정 모달 (개별/일괄) -->
+  <div class="modal edit" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editTitle" hidden>
+    <div class="modal__backdrop" data-close-edit="true"></div>
+    <div class="modal__panel edit__panel" id="editPanel" tabindex="-1">
+      <button class="modal__close" id="editClose" type="button" aria-label="닫기">✕</button>
+      <h2 class="modal__title" id="editTitle">✏️ 사진 정보 수정</h2>
+      <p class="edit__sub" id="editSub"></p>
+      <form class="upload-form" id="editForm" novalidate>
+        <div class="upload-grid">
+          <div class="field">
+            <label class="field__label" for="editCategory">카테고리</label>
+            <select id="editCategory"></select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="editDate">촬영일 <small class="field__opt" id="editDateHint"></small></label>
+            <input id="editDate" type="date" />
+          </div>
+        </div>
+        <div class="field" id="editTitleWrap">
+          <label class="field__label" for="editTitleInput">제목</label>
+          <input id="editTitleInput" type="text" maxlength="120" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="editPlace">장소</label>
+          <input id="editPlace" type="text" maxlength="120" placeholder="예) 오산 물향기수목원" autocomplete="off" />
+        </div>
+        <div class="edit__geocode">
+          <div class="edit__geocode-row">
+            <input id="editPlaceQuery" type="search" placeholder="장소 검색 (예: 오산 물향기수목원)" autocomplete="off" aria-label="장소 검색어" />
+            <button class="btn btn--soft edit__search-btn" id="editPlaceSearchBtn" type="button">🔍 찾기</button>
+          </div>
+          <ul class="edit__results" id="editPlaceResults" aria-label="장소 검색 결과" hidden></ul>
+          <p class="edit__coords" id="editCoords"></p>
+          <p class="field__hint">장소 검색 결과를 고르면 지도 위치(좌표)까지 함께 저장돼요. 장소 글자만 바꾸면 예전 위치는 지워져요.</p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="editPeople">인물 태그</label>
+          <div class="edit__people-row">
+            <select id="editPeopleMode" aria-label="인물 태그 적용 방식">
+              <option value="add">추가</option>
+              <option value="replace">새로 설정</option>
+              <option value="remove">빼기</option>
+            </select>
+            <input id="editPeople" type="text" maxlength="120" placeholder="예) 지연, 엄마" autocomplete="off" />
+          </div>
+          <p class="field__hint" id="editPeopleHint">쉼표(,)로 구분해 여러 명을 넣을 수 있어요.</p>
+        </div>
+        <div class="field" id="editMemoWrap">
+          <label class="field__label" for="editMemo">메모</label>
+          <textarea id="editMemo" rows="2" maxlength="500" placeholder="그날의 기억을 한 줄 남겨보세요"></textarea>
+        </div>
+        <p class="upload-error" id="editError" role="alert" hidden></p>
+        <div class="modal__actions">
+          <button class="btn btn--ghost" id="editCancel" type="button">취소</button>
+          <button class="btn btn--primary" id="editSave" type="submit">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 삭제 확인 모달 -->
+  <div class="modal confirm" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+    <div class="modal__backdrop" data-close-confirm="true"></div>
+    <div class="modal__panel confirm__panel" id="confirmPanel" tabindex="-1">
+      <p class="confirm__icon" aria-hidden="true">🗑️</p>
+      <h2 class="modal__title" id="confirmTitle">사진을 삭제할까요?</h2>
+      <p class="confirm__text" id="confirmText"></p>
+      <p class="upload-error" id="confirmError" role="alert" hidden></p>
+      <div class="modal__actions">
+        <button class="btn btn--ghost" id="confirmCancel" type="button">취소</button>
+        <button class="btn btn--danger" id="confirmOk" type="button">삭제하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 기존 사진 가볍게 만들기 모달 -->
+  <div class="modal opt" id="optimizeModal" role="dialog" aria-modal="true" aria-labelledby="optimizeTitle" hidden>
+    <div class="modal__backdrop" data-close-optimize="true"></div>
+    <div class="modal__panel opt__panel" id="optimizePanel" tabindex="-1">
+      <button class="modal__close" id="optimizeClose" type="button" aria-label="닫기">✕</button>
+      <h2 class="modal__title" id="optimizeTitle">⚡ 기존 사진 가볍게 만들기</h2>
+      <p class="opt__lead" id="optimizeLead"></p>
+      <ul class="opt__facts">
+        <li>목록에는 400px 가벼운 썸네일만 불러오고, 크게 볼 때만 원본을 불러와요.</li>
+        <li>한 장씩 차례로 처리해서 폰이 뜨겁지 않아요. 와이파이에서 하면 좋아요.</li>
+        <li>중간에 멈추거나 창을 닫아도, 이미 만든 사진은 기억돼서 다음에 이어서 해요.</li>
+      </ul>
+      <div class="upload-status" id="optimizeStatus" hidden>
+        <div class="progress" id="optimizeProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="progress__bar" id="optimizeProgressBar"></div>
+        </div>
+        <p id="optimizeStatusText"></p>
+      </div>
+      <p class="upload-error" id="optimizeError" role="alert" hidden></p>
+      <div class="modal__actions">
+        <button class="btn btn--ghost" id="optimizeStop" type="button" hidden>멈추기</button>
+        <button class="btn btn--primary" id="optimizeStart" type="button">시작</button>
       </div>
     </div>
   </div>
