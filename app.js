@@ -33,6 +33,9 @@
   var GRID_COLS_KEY = "jiyeon-photo-grid-cols";
   var GRID_COLS_STEPS = [3, 5];
   var DEFAULT_GRID_COLS = 3;
+  var FREE_STORAGE_BYTES = 1024 * 1024 * 1024; // Supabase 무료 저장소 1GB
+  var SLIDESHOW_DEFAULT_SPEED = 5000; // 기본 5초 간격
+  var ON_THIS_DAY_WINDOW_DAYS = 7; // 오늘 기준 ±7일
 
   var CATEGORY_EMOJI = {
     "일상": "☕",
@@ -67,7 +70,10 @@
     lastFocus: null,
     pending: [], // { file, url, status, exif, exifDone, takenDate }
     uploading: false,
-    deleting: false
+    deleting: false,
+    onThisDay: false, // 이맘때(작년 이전 ±7일) 사진만 보기 필터
+    otdIds: {}, // 이맘때 사진 id 집합
+    otdCount: 0
   };
 
   var els = {};
@@ -91,6 +97,22 @@
   var confirmCtx = null; // 삭제 확인 모달 상태
   var confirmBusy = false;
   var optimizeState = { running: false, stop: false, done: 0, failed: 0, total: 0, finished: false };
+  var dupSel = {}; // photo.id -> true (중복 정리 모달에서 체크한 사진)
+  var dupGroups = []; // 중복 의심 그룹 목록
+  var dupUsage = null; // { total, originals, thumbs, count, source } | null
+  var dupUsageSeq = 0; // 늦게 도착한 용량 조회 무시용
+  var odList = []; // 이맘때 사진 목록
+  var slideshowState = {
+    list: [],
+    index: 0,
+    playing: true,
+    speed: SLIDESHOW_DEFAULT_SPEED,
+    timer: null,
+    layer: "a",
+    token: 0,
+    label: "",
+    lastFocus: null
+  };
 
   function $(id) {
     return document.getElementById(id);
@@ -175,7 +197,10 @@
       !els.dupModal.hidden ||
       (els.editModal && !els.editModal.hidden) ||
       (els.confirmModal && !els.confirmModal.hidden) ||
-      (els.optimizeModal && !els.optimizeModal.hidden);
+      (els.optimizeModal && !els.optimizeModal.hidden) ||
+      (els.dupCleanModal && !els.dupCleanModal.hidden) ||
+      (els.onThisDayModal && !els.onThisDayModal.hidden) ||
+      (els.slideshow && !els.slideshow.hidden);
     document.body.classList.toggle("is-locked", locked);
   }
 
@@ -350,6 +375,9 @@
     state.year = "";
     state.month = "";
     state.person = "";
+    state.onThisDay = false;
+    state.otdIds = {};
+    state.otdCount = 0;
     state.mapFocusId = "";
     state.shown = 0;
     state.loadingMore = false;
@@ -389,6 +417,15 @@
     closeEditModal(true);
     closeConfirmModal(true);
     closeOptimizeModal();
+    closeSlideshow(true);
+    closeDupCleanModal(true);
+    closeOnThisDayModal(true);
+    dupSel = {};
+    dupGroups = [];
+    dupUsage = null;
+    odList = [];
+    els.odBanner.hidden = true;
+    els.odBtn.textContent = "📅 이맘때";
     els.toast.hidden = true;
   }
 
@@ -793,6 +830,7 @@
       if (state.year && String(p.date || "").slice(0, 4) !== state.year) return false;
       if (state.month && String(p.date || "").slice(5, 7) !== state.month) return false;
       if (state.person && (p.people || []).indexOf(state.person) === -1) return false;
+      if (state.onThisDay && !state.otdIds[p.id]) return false;
       if (
         terms.length &&
         !terms.every(function (t) {
@@ -968,6 +1006,7 @@
   /* ---------- 갤러리 렌더 ---------- */
 
   function render() {
+    updateOnThisDayData();
     applyFilters();
     els.gallery.innerHTML = "";
     els.errorState.hidden = true;
@@ -3730,6 +3769,7 @@
       state.year = "";
       state.month = "";
       state.person = "";
+      state.onThisDay = false;
       els.searchInput.value = "";
       updateTabSelection();
       renderFilterControls();
@@ -3784,6 +3824,7 @@
       state.year = "";
       state.month = "";
       state.person = "";
+      state.onThisDay = false;
       els.searchInput.value = "";
       els.sortSelect.value = "newest";
       state.sort = "newest";
@@ -3961,6 +4002,120 @@
       els.optimizeStop.textContent = "멈추는 중...";
     });
 
+    // 추억 슬라이드쇼 · 이맘때 · 중복 정리/용량
+    els.slideshowBtn.addEventListener("click", function () {
+      if (state.selectMode) {
+        var picked = slideshowTargetPhotos();
+        if (!picked.length) {
+          showToast("선택한 사진이 없어요. 사진을 먼저 선택해 주세요.");
+          return;
+        }
+        startSlideshow(picked, "선택한 사진");
+        return;
+      }
+      startSlideshow(state.visible.slice(), "");
+    });
+
+    els.onThisDayBtn.addEventListener("click", openOnThisDayModal);
+    els.onThisDayFilterBtn.addEventListener("click", function () {
+      if (state.onThisDay) {
+        state.onThisDay = false;
+        refreshView();
+      } else {
+        applyOnThisDayFilter();
+      }
+    });
+    els.onThisDayPlayBtn.addEventListener("click", function () {
+      var list = getOnThisDayPhotos();
+      if (!list.length) {
+        showToast("📅 이맘때 사진이 없어요");
+        return;
+      }
+      startSlideshow(list, "이맘때의 추억");
+    });
+
+    els.odClose.addEventListener("click", function () {
+      closeOnThisDayModal();
+    });
+    els.onThisDayModal.addEventListener("click", function (e) {
+      var t = e.target;
+      if (t && t.dataset && t.dataset.closeOd === "true") closeOnThisDayModal();
+    });
+    els.odFilterBtn.addEventListener("click", function () {
+      var list = getOnThisDayPhotos();
+      if (!list.length) return;
+      closeOnThisDayModal();
+      applyOnThisDayFilter();
+    });
+    els.odPlayBtn.addEventListener("click", function () {
+      var list = getOnThisDayPhotos();
+      if (!list.length) return;
+      closeOnThisDayModal();
+      startSlideshow(list, "이맘때의 추억");
+    });
+
+    els.dupCleanBtn.addEventListener("click", openDupCleanModal);
+    els.dupCleanClose.addEventListener("click", function () {
+      closeDupCleanModal();
+    });
+    els.dupCleanModal.addEventListener("click", function (e) {
+      var t = e.target;
+      if (t && t.dataset && t.dataset.closeDupc === "true") closeDupCleanModal();
+    });
+    els.dupGroups.addEventListener("change", function (e) {
+      var box = e.target;
+      if (!box || !box.dataset || !box.dataset.dupId) return;
+      if (box.checked) dupSel[box.dataset.dupId] = true;
+      else delete dupSel[box.dataset.dupId];
+      updateDupSelectionUi();
+    });
+    els.dupAutoSelectBtn.addEventListener("click", autoSelectDuplicates);
+    els.dupClearBtn.addEventListener("click", clearDupSelection);
+    els.dupDeleteBtn.addEventListener("click", requestDupDelete);
+
+    els.ssClose.addEventListener("click", function () {
+      closeSlideshow();
+    });
+    els.ssPrev.addEventListener("click", function () {
+      stepSlideshow(-1);
+    });
+    els.ssNext.addEventListener("click", function () {
+      stepSlideshow(1);
+    });
+    els.ssPlay.addEventListener("click", toggleSlideshowPlay);
+    els.ssSpeed.addEventListener("change", function () {
+      setSlideshowSpeed(Number(els.ssSpeed.value));
+    });
+
+    var ssTouchX = 0;
+    var ssTouchY = 0;
+    var ssTouching = false;
+    els.slideshow.addEventListener(
+      "touchstart",
+      function (e) {
+        if (!e.touches || e.touches.length !== 1) return;
+        ssTouching = true;
+        ssTouchX = e.touches[0].clientX;
+        ssTouchY = e.touches[0].clientY;
+      },
+      { passive: true }
+    );
+    els.slideshow.addEventListener(
+      "touchend",
+      function (e) {
+        if (!ssTouching) return;
+        ssTouching = false;
+        var t = e.changedTouches && e.changedTouches[0];
+        if (!t) return;
+        var dx = t.clientX - ssTouchX;
+        var dy = t.clientY - ssTouchY;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          stepSlideshow(dx < 0 ? 1 : -1);
+        }
+      },
+      { passive: true }
+    );
+
     els.lightbox.addEventListener("click", function (e) {
       var target = e.target;
       if (target && target.dataset && target.dataset.close === "true") {
@@ -3969,6 +4124,23 @@
     });
 
     document.addEventListener("keydown", function (e) {
+      // 슬라이드쇼가 열려 있으면 슬라이드쇼 키부터 처리해요
+      if (!els.slideshow.hidden) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          closeSlideshow();
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          stepSlideshow(-1);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          stepSlideshow(1);
+        } else if (e.key === " " || e.code === "Space") {
+          e.preventDefault();
+          toggleSlideshowPlay();
+        }
+        return;
+      }
       // 수정/확인/최적화 모달이 열려 있으면 그것부터 처리해요
       if (!els.editModal.hidden) {
         if (e.key === "Escape" && !editSaving) {
@@ -3988,6 +4160,21 @@
         if (e.key === "Escape") {
           e.preventDefault();
           closeOptimizeModal();
+        }
+        return;
+      }
+      // 중복 정리 · 이맘때 모달
+      if (!els.dupCleanModal.hidden) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          closeDupCleanModal();
+        }
+        return;
+      }
+      if (!els.onThisDayModal.hidden) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          closeOnThisDayModal();
         }
         return;
       }
@@ -4064,6 +4251,773 @@
     });
   }
 
+  /* ---------- 무료 용량 확인 (Supabase Storage 실제 사용량) ---------- */
+
+  function formatStorageMb(bytes) {
+    var mb = (Number(bytes) || 0) / (1024 * 1024);
+    if (mb >= 100) return Math.round(mb) + " MB";
+    return Math.round(mb * 10) / 10 + " MB";
+  }
+
+  function createdAtLabel(ts) {
+    if (!ts) return "";
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return "";
+    return d.getFullYear() + "." + pad2(d.getMonth() + 1) + "." + pad2(d.getDate());
+  }
+
+  // Storage 버킷(사진 폴더)의 파일 목록을 받아 원본·썸네일 실제 용량을 합산해요.
+  function loadStorageUsage() {
+    var seq = ++dupUsageSeq;
+    if (!sb || !state.user) return Promise.resolve(null);
+    var uid = state.user.id;
+    var all = [];
+    function fetchPage(offset) {
+      return sb.storage
+        .from(PHOTOS_BUCKET)
+        .list(uid, { limit: 1000, offset: offset, sortBy: { column: "name", order: "asc" } })
+        .then(function (res) {
+          if (res && res.error) throw res.error;
+          var items = res && Array.isArray(res.data) ? res.data : [];
+          all = all.concat(items);
+          if (items.length >= 1000) return fetchPage(offset + items.length);
+          return all;
+        });
+    }
+    return fetchPage(0)
+      .then(function (items) {
+        if (seq !== dupUsageSeq) return null;
+        var originals = 0;
+        var thumbs = 0;
+        var count = 0;
+        items.forEach(function (it) {
+          if (!it || !it.name) return;
+          var meta = it.metadata;
+          var size = meta && typeof meta.size === "number" ? meta.size : 0;
+          if (!size) return;
+          count++;
+          if (/\.thumb\.(jpg|jpeg|png|webp)$/i.test(it.name)) thumbs += size;
+          else originals += size;
+        });
+        if (!count) throw new Error("저장소 목록이 비어 있어요");
+        return { total: originals + thumbs, originals: originals, thumbs: thumbs, count: count, source: "storage" };
+      })
+      .catch(function (err) {
+        if (seq !== dupUsageSeq) return null;
+        console.warn("저장소 용량을 불러오지 못해 사진 크기 기록으로 계산해요", err);
+        var sum = 0;
+        state.photos.forEach(function (p) {
+          if (typeof p.fileSize === "number" && isFinite(p.fileSize)) sum += p.fileSize;
+        });
+        return { total: sum, originals: sum, thumbs: null, count: state.photos.length, source: "db" };
+      });
+  }
+
+  function renderUsageBox() {
+    if (!els.usageValue) return;
+    var u = dupUsage;
+    if (!u) {
+      els.usageValue.textContent = "사용량 확인 중...";
+      els.usagePct.textContent = "";
+      els.usageFill.style.width = "0%";
+      els.usageFill.classList.remove("is-high");
+      els.usageBar.setAttribute("aria-valuenow", "0");
+      els.usageBreak.textContent = "";
+      return;
+    }
+    var pct = Math.min(100, (u.total / FREE_STORAGE_BYTES) * 100);
+    els.usageValue.textContent = "사용 중 " + formatStorageMb(u.total) + " / 1 GB";
+    els.usagePct.textContent = pct.toFixed(1) + "%";
+    els.usageFill.style.width = Math.max(pct, 1) + "%";
+    els.usageFill.classList.toggle("is-high", pct >= 85);
+    els.usageBar.setAttribute("aria-valuenow", String(Math.round(pct)));
+    var parts = ["원본 " + formatStorageMb(u.originals)];
+    if (u.thumbs !== null) parts.push("썸네일 " + formatStorageMb(u.thumbs));
+    parts.push("남은 용량 " + formatStorageMb(Math.max(0, FREE_STORAGE_BYTES - u.total)));
+    var note =
+      u.source === "db"
+        ? " (저장소 목록을 불러오지 못해 사진 크기 기록으로 계산했어요)"
+        : " (파일 " + u.count + "개 기준)";
+    els.usageBreak.textContent = parts.join(" · ") + note;
+  }
+
+  /* ---------- 중복 사진 정리 ---------- */
+
+  function computeDuplicateGroups() {
+    var byTitle = {};
+    var bySize = {};
+    state.photos.forEach(function (p) {
+      var tk = normalize(p.title);
+      if (tk) {
+        if (!byTitle[tk]) byTitle[tk] = [];
+        byTitle[tk].push(p);
+      }
+      var sz = Number(p.fileSize);
+      if (sz > 0 && isFinite(sz)) {
+        if (!bySize[sz]) bySize[sz] = [];
+        bySize[sz].push(p);
+      }
+    });
+
+    function sortMembers(list) {
+      return list.slice().sort(function (a, b) {
+        var ca = String(a.createdAt || "");
+        var cb = String(b.createdAt || "");
+        if (ca !== cb) return ca < cb ? -1 : 1;
+        return String(a.id) < String(b.id) ? -1 : 1;
+      });
+    }
+    function signature(list) {
+      return list
+        .map(function (p) {
+          return p.id;
+        })
+        .sort()
+        .join("|");
+    }
+
+    var groups = [];
+    var seenSets = {};
+    Object.keys(byTitle).forEach(function (key) {
+      if (byTitle[key].length < 2) return;
+      var members = sortMembers(byTitle[key]);
+      var sig = signature(members);
+      var sizeSet = {};
+      members.forEach(function (p) {
+        sizeSet[Number(p.fileSize)] = true;
+      });
+      var sameSize = Object.keys(sizeSet).length === 1 && Number(members[0].fileSize) > 0;
+      groups.push({
+        key: "title:" + key,
+        kind: "title",
+        badge: sameSize ? "같은 이름 + 같은 용량" : "같은 이름",
+        name: "\u201c" + String(members[0].title || "").trim() + "\u201d",
+        photos: members
+      });
+      seenSets[sig] = true;
+    });
+    Object.keys(bySize).forEach(function (szKey) {
+      if (bySize[szKey].length < 2) return;
+      var members = sortMembers(bySize[szKey]);
+      var sig = signature(members);
+      if (seenSets[sig]) return; // 이름 묶음과 완전히 같은 사진이면 한 번만 보여줘요
+      groups.push({
+        key: "size:" + szKey,
+        kind: "size",
+        badge: "같은 용량",
+        name: formatFileSize(Number(szKey)),
+        photos: members
+      });
+    });
+    groups.sort(function (a, b) {
+      if (b.photos.length !== a.photos.length) return b.photos.length - a.photos.length;
+      if (a.kind !== b.kind) return a.kind === "title" ? -1 : 1;
+      return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+    });
+    return groups;
+  }
+
+  function buildDupItem(photo, isFirst) {
+    var row = document.createElement("label");
+    row.className = "dupitem" + (dupSel[photo.id] ? " is-checked" : "");
+    row.dataset.dupRow = photo.id;
+
+    var cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = !!dupSel[photo.id];
+    cb.dataset.dupId = photo.id;
+    cb.setAttribute(
+      "aria-label",
+      photo.title + " " + formatShortDate(photo.date) + " 삭제 대상으로 선택"
+    );
+
+    var thumb = document.createElement("span");
+    thumb.className = "dupitem__thumb";
+    if (photo.thumbUrl) {
+      var img = document.createElement("img");
+      img.src = photo.thumbUrl;
+      img.alt = photo.title + " 사진";
+      img.loading = "lazy";
+      thumb.appendChild(img);
+    }
+
+    var body = document.createElement("span");
+    body.className = "dupitem__body";
+    var title = document.createElement("span");
+    title.className = "dupitem__title";
+    title.textContent = photo.title;
+    var meta = document.createElement("span");
+    meta.className = "dupitem__meta";
+    var bits = [
+      formatShortDate(photo.date) || "날짜 미상",
+      formatFileSize(Number(photo.fileSize)) || "용량 미상"
+    ];
+    var created = createdAtLabel(photo.createdAt);
+    if (created) bits.push("등록 " + created);
+    meta.textContent = bits.join(" · ");
+    body.appendChild(title);
+    body.appendChild(meta);
+
+    row.appendChild(cb);
+    row.appendChild(thumb);
+    row.appendChild(body);
+    if (isFirst) {
+      var keep = document.createElement("span");
+      keep.className = "dupitem__keep";
+      keep.textContent = "최초 · 남기기 추천";
+      row.appendChild(keep);
+    }
+    return row;
+  }
+
+  function renderDupCleanModal() {
+    dupGroups = computeDuplicateGroups();
+    var groups = dupGroups;
+    var suspectCount = 0;
+    groups.forEach(function (g) {
+      suspectCount += g.photos.length;
+    });
+
+    els.dupGroups.innerHTML = "";
+    if (!groups.length) {
+      els.dupSummary.textContent = "중복 의심 그룹 0개 · 같은 이름이나 같은 파일 용량의 사진이 없어요";
+      var empty = document.createElement("div");
+      empty.className = "dupc__empty";
+      empty.textContent = "중복 의심 사진이 없어요 ✨ 같은 이름이나 같은 파일 용량의 사진이 생기면 여기에 모여요.";
+      els.dupGroups.appendChild(empty);
+    } else {
+      els.dupSummary.textContent =
+        "중복 의심 그룹 " + groups.length + "개 · 사진 " + suspectCount + "장 (같은 이름·같은 파일 용량)";
+      var needThumbs = [];
+      groups.forEach(function (group) {
+        var card = document.createElement("section");
+        card.className = "dupgroup";
+        card.setAttribute("aria-label", group.badge + " " + group.name);
+
+        var head = document.createElement("div");
+        head.className = "dupgroup__head";
+        var badge = document.createElement("span");
+        badge.className = "dupgroup__badge" + (group.kind === "size" ? " dupgroup__badge--size" : "");
+        badge.textContent = group.badge;
+        var name = document.createElement("span");
+        name.className = "dupgroup__name";
+        name.textContent = group.name;
+        var cnt = document.createElement("span");
+        cnt.className = "dupgroup__count";
+        cnt.textContent = group.photos.length + "장";
+        head.appendChild(badge);
+        head.appendChild(name);
+        head.appendChild(cnt);
+        card.appendChild(head);
+
+        var items = document.createElement("div");
+        items.className = "dupgroup__items";
+        group.photos.forEach(function (photo, idx) {
+          items.appendChild(buildDupItem(photo, idx === 0));
+          if (!photo.thumbUrl) needThumbs.push(photo);
+        });
+        card.appendChild(items);
+        els.dupGroups.appendChild(card);
+      });
+      if (needThumbs.length) {
+        ensureThumbUrls(needThumbs)
+          .then(function () {
+            if (els.dupCleanModal.hidden) return;
+            var gotAny = needThumbs.some(function (p) {
+              return !!p.thumbUrl;
+            });
+            if (gotAny) renderDupCleanModal();
+          })
+          .catch(function () {});
+      }
+    }
+    els.dupAutoSelectBtn.disabled = !groups.length;
+    updateDupSelectionUi();
+  }
+
+  function updateDupSelectionUi() {
+    if (!els.dupSelectedText) return;
+    var count = 0;
+    var bytes = 0;
+    state.photos.forEach(function (p) {
+      if (dupSel[p.id]) {
+        count++;
+        var sz = Number(p.fileSize);
+        if (sz > 0 && isFinite(sz)) bytes += sz;
+      }
+    });
+    els.dupSelectedText.textContent = count
+      ? count + "장 선택됨 · 약 " + formatFileSize(bytes) + " 비워져요"
+      : "삭제할 사진을 체크해 주세요";
+    els.dupDeleteBtn.disabled = count === 0;
+    els.dupClearBtn.disabled = count === 0;
+    var rows = els.dupGroups.querySelectorAll("[data-dup-row]");
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      var on = !!dupSel[row.dataset.dupRow];
+      row.classList.toggle("is-checked", on);
+      var box = row.querySelector('input[type="checkbox"]');
+      if (box) box.checked = on;
+    }
+  }
+
+  function openDupCleanModal() {
+    if (!state.user || !sb) return;
+    dupSel = {};
+    dupUsage = null;
+    els.dupCleanModal.hidden = false;
+    syncBodyLock();
+    renderUsageBox();
+    renderDupCleanModal();
+    loadStorageUsage().then(function (u) {
+      if (!u) return;
+      dupUsage = u;
+      if (!els.dupCleanModal.hidden) renderUsageBox();
+    });
+    window.setTimeout(function () {
+      try {
+        els.dupCleanPanel.focus({ preventScroll: true });
+      } catch (e) {
+        /* ignore */
+      }
+    }, 60);
+  }
+
+  function closeDupCleanModal(force) {
+    if (els.dupCleanModal.hidden) return;
+    els.dupCleanModal.hidden = true;
+    dupSel = {};
+    syncBodyLock();
+  }
+
+  function autoSelectDuplicates() {
+    dupSel = {};
+    dupGroups.forEach(function (group) {
+      group.photos.slice(1).forEach(function (p) {
+        dupSel[p.id] = true;
+      });
+    });
+    updateDupSelectionUi();
+    var n = Object.keys(dupSel).length;
+    if (n) showToast("✅ 중복본 " + n + "장을 골랐어요. 확인 후 삭제해 주세요");
+  }
+
+  function clearDupSelection() {
+    dupSel = {};
+    updateDupSelectionUi();
+  }
+
+  function requestDupDelete() {
+    var photos = state.photos.filter(function (p) {
+      return !!dupSel[p.id];
+    });
+    if (!photos.length) return;
+    var bytes = 0;
+    photos.forEach(function (p) {
+      var sz = Number(p.fileSize);
+      if (sz > 0 && isFinite(sz)) bytes += sz;
+    });
+    openConfirmModal({
+      title: "중복 의심 사진 " + photos.length + "장을 삭제할까요?",
+      text:
+        "선택한 " + photos.length + "장의 원본·썸네일 파일과 기록이 함께 지워져요. 약 " +
+        formatFileSize(bytes) + "가 비워지고, 되돌릴 수 없어요.",
+      okLabel: "삭제하기",
+      action: function () {
+        return deletePhotos(photos)
+          .then(function () {
+            photos.forEach(function (p) {
+              delete dupSel[p.id];
+            });
+            showToast("🗑️ " + photos.length + "장을 정리했어요");
+            return loadPhotos();
+          })
+          .then(function () {
+            if (els.dupCleanModal.hidden) return;
+            dupUsage = null;
+            renderUsageBox();
+            renderDupCleanModal();
+            return loadStorageUsage().then(function (u) {
+              if (!u) return;
+              dupUsage = u;
+              if (!els.dupCleanModal.hidden) renderUsageBox();
+            });
+          });
+      }
+    });
+  }
+
+  /* ---------- 이맘때의 추억 (오늘 월·일 기준 ±7일, 올해 이전 사진) ---------- */
+
+  function dayOfYearNoYear(month, day) {
+    // 윤년(2024) 기준으로 월·일만 같은 날짜의 일수 차이
+    return Math.round((Date.UTC(2024, month - 1, day) - Date.UTC(2024, 0, 1)) / 86400000);
+  }
+
+  function getOnThisDayPhotos() {
+    var today = parseDate(todayLocalDate());
+    if (!today) return [];
+    var todayDoy = dayOfYearNoYear(today.m, today.d);
+    var YEAR_DAYS = 366;
+    var list = state.photos.filter(function (p) {
+      var d = parseDate(p.date);
+      if (!d || d.y >= today.y) return false;
+      var doy = dayOfYearNoYear(d.m, d.d);
+      var diff = Math.abs(doy - todayDoy);
+      diff = Math.min(diff, YEAR_DAYS - diff);
+      return diff <= ON_THIS_DAY_WINDOW_DAYS;
+    });
+    list.sort(function (a, b) {
+      var diff = sortValue(a) - sortValue(b);
+      if (diff !== 0) return diff;
+      var ca = String(a.createdAt || "");
+      var cb = String(b.createdAt || "");
+      return ca < cb ? -1 : ca > cb ? 1 : 0;
+    });
+    return list;
+  }
+
+  function onThisDayWindowLabel() {
+    var t = new Date();
+    var a = new Date(t.getFullYear(), t.getMonth(), t.getDate() - ON_THIS_DAY_WINDOW_DAYS);
+    var b = new Date(t.getFullYear(), t.getMonth(), t.getDate() + ON_THIS_DAY_WINDOW_DAYS);
+    return a.getMonth() + 1 + "월 " + a.getDate() + "일 ~ " + (b.getMonth() + 1) + "월 " + b.getDate() + "일";
+  }
+
+  function updateOnThisDayData() {
+    var list = getOnThisDayPhotos();
+    odList = list;
+    var ids = {};
+    list.forEach(function (p) {
+      ids[p.id] = true;
+    });
+    state.otdIds = ids;
+    state.otdCount = list.length;
+    if (!list.length && state.onThisDay) state.onThisDay = false;
+    if (!els.odBanner) return;
+    if (!list.length) {
+      els.odBanner.hidden = true;
+      els.odBtn.textContent = "📅 이맘때";
+      els.odBtn.classList.remove("has-count");
+      return;
+    }
+    els.odBanner.hidden = false;
+    els.odBannerTitle.textContent = "이맘때의 추억 " + list.length + "장";
+    els.odBannerSub.textContent = onThisDayWindowLabel() + " · 올해 이전 사진";
+    els.onThisDayFilterBtn.textContent = state.onThisDay ? "전체 보기" : "모아 보기";
+    els.onThisDayFilterBtn.setAttribute("aria-pressed", state.onThisDay ? "true" : "false");
+    els.odBtn.textContent = "📅 이맘때 " + list.length;
+    els.odBtn.classList.add("has-count");
+  }
+
+  function applyOnThisDayFilter() {
+    state.category = ALL_LABEL;
+    state.query = "";
+    state.year = "";
+    state.month = "";
+    state.person = "";
+    els.searchInput.value = "";
+    state.onThisDay = true;
+    if (state.viewMode === "map") setViewMode("grid");
+    updateTabSelection();
+    renderFilterControls();
+    refreshView();
+    try {
+      els.odBanner.scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
+  function renderOnThisDayModal() {
+    var today = parseDate(todayLocalDate());
+    var todayLabel = today ? today.m + "월 " + today.d + "일" : "오늘";
+    var count = odList.length;
+    els.odLead.textContent = count
+      ? "오늘 " +
+        todayLabel +
+        " 기준 · " +
+        onThisDayWindowLabel() +
+        "에 찍은 올해 이전 사진 " +
+        count +
+        "장이에요."
+      : "오늘 " +
+        todayLabel +
+        " 기준 · " +
+        onThisDayWindowLabel() +
+        "에 찍은 올해 이전 사진을 모아 보여줘요.";
+    els.odGrid.innerHTML = "";
+    if (!count) {
+      var empty = document.createElement("div");
+      empty.className = "od__empty";
+      empty.textContent = "아직 이맘때 찍은 사진이 없어요. 사진이 쌓이면 내년부터 여기서 모아볼 수 있어요 🙂";
+      els.odGrid.appendChild(empty);
+    } else {
+      var maxCells = 18;
+      odList.slice(0, maxCells).forEach(function (p) {
+        var cell = document.createElement("div");
+        cell.className = "od__cell";
+        var img = document.createElement("img");
+        img.alt = p.title + " 사진";
+        img.loading = "lazy";
+        if (p.thumbUrl) img.src = p.thumbUrl;
+        var cap = document.createElement("span");
+        cap.textContent = formatShortDate(p.date);
+        cell.appendChild(img);
+        cell.appendChild(cap);
+        els.odGrid.appendChild(cell);
+      });
+      if (count > maxCells) {
+        var more = document.createElement("div");
+        more.className = "od__cell";
+        var moreText = document.createElement("span");
+        moreText.textContent = "+" + (count - maxCells) + "장 더";
+        more.appendChild(moreText);
+        els.odGrid.appendChild(more);
+      }
+    }
+    els.odFilterBtn.disabled = !count;
+    els.odPlayBtn.disabled = !count;
+  }
+
+  function openOnThisDayModal() {
+    if (!state.user) return;
+    odList = getOnThisDayPhotos();
+    renderOnThisDayModal();
+    els.onThisDayModal.hidden = false;
+    syncBodyLock();
+    window.setTimeout(function () {
+      try {
+        els.odPanel.focus({ preventScroll: true });
+      } catch (e) {
+        /* ignore */
+      }
+    }, 60);
+    var need = odList.filter(function (p) {
+      return !p.thumbUrl;
+    });
+    if (need.length) {
+      ensureThumbUrls(need)
+        .then(function () {
+          if (!els.onThisDayModal.hidden) renderOnThisDayModal();
+        })
+        .catch(function () {});
+    }
+  }
+
+  function closeOnThisDayModal(force) {
+    if (els.onThisDayModal.hidden) return;
+    els.onThisDayModal.hidden = true;
+    syncBodyLock();
+  }
+
+  /* ---------- 추억 슬라이드쇼 ---------- */
+
+  function slideshowTargetPhotos() {
+    if (state.selectMode) {
+      return state.visible.filter(function (p) {
+        return !!state.selected[p.id];
+      });
+    }
+    return state.visible.slice();
+  }
+
+  function clearSlideshowTimer() {
+    if (slideshowState.timer) {
+      window.clearTimeout(slideshowState.timer);
+      slideshowState.timer = null;
+    }
+  }
+
+  function updateSlideshowPlayButton() {
+    var st = slideshowState;
+    els.ssPlay.textContent = st.playing ? "⏸" : "▶";
+    els.ssPlay.setAttribute("aria-label", st.playing ? "일시정지 (Space)" : "재생 (Space)");
+    els.ssPlay.setAttribute("aria-pressed", st.playing ? "true" : "false");
+  }
+
+  function updateSlideshowProgress() {
+    var st = slideshowState;
+    var bar = els.ssProgressBar;
+    bar.style.transition = "none";
+    bar.style.width = "0%";
+    if (els.slideshow.hidden || !st.playing || st.list.length < 2) return;
+    void bar.offsetWidth; // 재시작을 위해 강제 리플로우
+    bar.style.transition = "width " + st.speed + "ms linear";
+    bar.style.width = "100%";
+  }
+
+  function scheduleSlideshow() {
+    clearSlideshowTimer();
+    var st = slideshowState;
+    if (els.slideshow.hidden || !st.playing || st.list.length < 2) return;
+    st.timer = window.setTimeout(function () {
+      st.timer = null;
+      if (els.slideshow.hidden || !st.playing) return;
+      showSlideshowSlide(st.index + 1);
+      scheduleSlideshow();
+    }, st.speed);
+  }
+
+  function showSlideshowSlide(index) {
+    var st = slideshowState;
+    var n = st.list.length;
+    if (!n) return;
+    index = ((index % n) + n) % n;
+    st.index = index;
+    var photo = st.list[index];
+    var token = ++st.token;
+
+    var nextEl = st.layer === "a" ? els.ssImgB : els.ssImgA;
+    var prevEl = st.layer === "a" ? els.ssImgA : els.ssImgB;
+    var revealed = false;
+    function reveal() {
+      if (revealed || token !== st.token) return;
+      revealed = true;
+      nextEl.classList.add("is-active");
+      prevEl.classList.remove("is-active");
+      st.layer = st.layer === "a" ? "b" : "a";
+    }
+
+    els.ssCounter.textContent = index + 1 + " / " + n + (st.label ? " · " + st.label : "");
+    els.ssTitle.textContent = photo.title || "";
+    var meta = [];
+    if (photo.date) meta.push(formatFullDate(photo.date));
+    if (photo.place) meta.push("📍 " + photo.place);
+    els.ssMeta.textContent = meta.join("  ·  ");
+    var people = photo.people && photo.people.length ? "👤 " + photo.people.join(", ") : "";
+    els.ssPeople.textContent = people;
+    els.ssPeople.hidden = !people;
+    els.ssImgA.alt = (photo.title || "") + " 사진";
+    els.ssImgB.alt = (photo.title || "") + " 사진";
+
+    nextEl.classList.remove("is-active");
+    nextEl.removeAttribute("src");
+    nextEl.onload = reveal;
+    nextEl.onerror = reveal;
+
+    if (photo.thumbUrl) {
+      nextEl.src = photo.thumbUrl;
+      if (nextEl.complete && nextEl.naturalWidth) reveal();
+    }
+
+    ensureFullUrl(photo)
+      .then(function (fullUrl) {
+        if (token !== st.token || !fullUrl) return;
+        var pre = new Image();
+        pre.onload = function () {
+          if (token !== st.token) return;
+          if (nextEl.src !== fullUrl) nextEl.src = fullUrl;
+          reveal();
+        };
+        pre.src = fullUrl;
+      })
+      .catch(function () {});
+
+    // 느린 연결에서도 멈춰 보이지 않게
+    window.setTimeout(reveal, 3800);
+
+    // 다음 사진 미리 불러오기
+    if (n > 1) {
+      var nextPhoto = st.list[(index + 1) % n];
+      if (nextPhoto) {
+        if (!nextPhoto.thumbUrl) ensureThumbUrls([nextPhoto]).catch(function () {});
+        ensureFullUrls([nextPhoto])
+          .then(function () {
+            if (nextPhoto.fullUrl && token === st.token) {
+              var pre2 = new Image();
+              pre2.src = nextPhoto.fullUrl;
+            }
+          })
+          .catch(function () {});
+      }
+    }
+    updateSlideshowProgress();
+  }
+
+  function startSlideshow(list, label) {
+    list = (list || []).filter(Boolean);
+    if (!list.length) {
+      showToast("🎞️ 재생할 사진이 없어요");
+      return;
+    }
+    var st = slideshowState;
+    clearSlideshowTimer();
+    st.list = list.slice();
+    st.index = 0;
+    st.playing = true;
+    st.label = label || "";
+    st.layer = "a";
+    st.token++;
+    st.lastFocus = document.activeElement;
+    els.ssImgA.classList.remove("is-active");
+    els.ssImgB.classList.remove("is-active");
+    els.ssImgA.removeAttribute("src");
+    els.ssImgB.removeAttribute("src");
+    els.ssSpeed.value = String(st.speed);
+    els.slideshow.hidden = false;
+    syncBodyLock();
+    updateSlideshowPlayButton();
+    showSlideshowSlide(0);
+    scheduleSlideshow();
+    try {
+      els.ssClose.focus({ preventScroll: true });
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
+  function closeSlideshow(silent) {
+    var st = slideshowState;
+    clearSlideshowTimer();
+    if (els.slideshow.hidden) return;
+    els.slideshow.hidden = true;
+    st.token++;
+    st.playing = false;
+    els.ssProgressBar.style.transition = "none";
+    els.ssProgressBar.style.width = "0%";
+    syncBodyLock();
+    if (!silent && st.lastFocus && typeof st.lastFocus.focus === "function") {
+      try {
+        st.lastFocus.focus({ preventScroll: true });
+      } catch (e) {
+        /* ignore */
+      }
+    }
+    st.lastFocus = null;
+  }
+
+  function toggleSlideshowPlay() {
+    var st = slideshowState;
+    st.playing = !st.playing;
+    updateSlideshowPlayButton();
+    if (st.playing) {
+      updateSlideshowProgress();
+      scheduleSlideshow();
+    } else {
+      clearSlideshowTimer();
+      els.ssProgressBar.style.transition = "none";
+      els.ssProgressBar.style.width = "0%";
+    }
+  }
+
+  function stepSlideshow(delta) {
+    var st = slideshowState;
+    if (!st.list.length) return;
+    showSlideshowSlide(st.index + delta);
+    if (st.playing) scheduleSlideshow();
+  }
+
+  function setSlideshowSpeed(ms) {
+    var st = slideshowState;
+    if ([3000, 5000, 8000].indexOf(ms) === -1) return;
+    st.speed = ms;
+    if (st.playing) {
+      updateSlideshowProgress();
+      scheduleSlideshow();
+    }
+  }
+
   /* ---------- 시작 ---------- */
 
   function cacheEls() {
@@ -4088,6 +5042,15 @@
       viewToggle: $("gridToggle"),
       selectModeBtn: $("selectModeBtn"),
       mapModeBtn: $("mapModeBtn"),
+      slideshowBtn: $("slideshowBtn"),
+      onThisDayBtn: $("onThisDayBtn"),
+      odBtn: $("onThisDayBtn"),
+      dupCleanBtn: $("dupCleanBtn"),
+      odBanner: $("onThisDayBanner"),
+      odBannerTitle: $("onThisDayBannerTitle"),
+      odBannerSub: $("onThisDayBannerSub"),
+      onThisDayFilterBtn: $("onThisDayFilterBtn"),
+      onThisDayPlayBtn: $("onThisDayPlayBtn"),
       filterBar: $("filterBar"),
       yearSelect: $("yearSelect"),
       monthSelect: $("monthSelect"),
@@ -4210,6 +5173,40 @@
       optimizeError: $("optimizeError"),
       optimizeStart: $("optimizeStart"),
       optimizeStop: $("optimizeStop"),
+      dupCleanModal: $("dupCleanModal"),
+      dupCleanPanel: $("dupCleanPanel"),
+      dupCleanClose: $("dupCleanClose"),
+      usageValue: $("usageValue"),
+      usagePct: $("usagePct"),
+      usageBar: $("usageBar"),
+      usageFill: $("usageFill"),
+      usageBreak: $("usageBreak"),
+      dupSummary: $("dupSummary"),
+      dupAutoSelectBtn: $("dupAutoSelectBtn"),
+      dupClearBtn: $("dupClearBtn"),
+      dupGroups: $("dupGroups"),
+      dupSelectedText: $("dupSelectedText"),
+      dupDeleteBtn: $("dupDeleteBtn"),
+      onThisDayModal: $("onThisDayModal"),
+      odPanel: $("odPanel"),
+      odClose: $("odClose"),
+      odLead: $("odLead"),
+      odGrid: $("odGrid"),
+      odFilterBtn: $("odFilterBtn"),
+      odPlayBtn: $("odPlayBtn"),
+      slideshow: $("slideshow"),
+      ssCounter: $("ssCounter"),
+      ssPrev: $("ssPrev"),
+      ssPlay: $("ssPlay"),
+      ssNext: $("ssNext"),
+      ssSpeed: $("ssSpeed"),
+      ssClose: $("ssClose"),
+      ssImgA: $("ssImgA"),
+      ssImgB: $("ssImgB"),
+      ssProgressBar: $("ssProgressBar"),
+      ssTitle: $("ssTitle"),
+      ssMeta: $("ssMeta"),
+      ssPeople: $("ssPeople"),
       toast: $("toast")
     };
   }

@@ -86,6 +86,9 @@
           </div>
           <button class="toolbtn" id="selectModeBtn" type="button" aria-pressed="false">☑️ 선택</button>
           <button class="toolbtn" id="mapModeBtn" type="button" aria-pressed="false">🗺️ 지도 보기</button>
+          <button class="toolbtn" id="slideshowBtn" type="button">🎞️ 슬라이드쇼</button>
+          <button class="toolbtn" id="onThisDayBtn" type="button">📅 이맘때</button>
+          <button class="toolbtn" id="dupCleanBtn" type="button">🧹 중복·용량</button>
         </div>
         <div class="filterbar" id="filterBar">
           <div class="filterbar__group" id="periodFilter">
@@ -105,6 +108,18 @@
           <button class="toolbtn toolbtn--ghost filterbar__opt" id="optimizeOpenBtn" type="button">⚡ 기존 사진 가볍게</button>
         </div>
       </section>
+
+      <div class="od-banner" id="onThisDayBanner" hidden>
+        <span class="od-banner__emoji" aria-hidden="true">📅</span>
+        <div class="od-banner__text">
+          <strong class="od-banner__title" id="onThisDayBannerTitle">이맘때의 추억</strong>
+          <small class="od-banner__sub" id="onThisDayBannerSub"></small>
+        </div>
+        <div class="od-banner__actions">
+          <button class="btn btn--ghost btn--sm" id="onThisDayFilterBtn" type="button" aria-pressed="false">모아 보기</button>
+          <button class="btn btn--primary btn--sm" id="onThisDayPlayBtn" type="button">▶ 슬라이드쇼</button>
+        </div>
+      </div>
 
       <p class="result-count" id="resultCount" aria-live="polite"></p>
 
@@ -185,6 +200,37 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- 추억 슬라이드쇼 (전체화면) -->
+  <div class="slideshow" id="slideshow" role="dialog" aria-modal="true" aria-label="추억 슬라이드쇼" hidden>
+    <div class="slideshow__bg" aria-hidden="true"></div>
+    <div class="slideshow__top">
+      <span class="slideshow__counter" id="ssCounter">1 / 1</span>
+      <div class="slideshow__controls">
+        <button class="slideshow__btn" id="ssPrev" type="button" aria-label="이전 사진 (←)">‹</button>
+        <button class="slideshow__btn" id="ssPlay" type="button" aria-label="일시정지 (Space)">⏸</button>
+        <button class="slideshow__btn" id="ssNext" type="button" aria-label="다음 사진 (→)">›</button>
+        <select class="slideshow__speed" id="ssSpeed" aria-label="사진 넘김 간격">
+          <option value="3000">3초</option>
+          <option value="5000" selected>5초</option>
+          <option value="8000">8초</option>
+        </select>
+        <button class="slideshow__btn slideshow__btn--close" id="ssClose" type="button" aria-label="닫기 (ESC)">✕</button>
+      </div>
+    </div>
+    <div class="slideshow__stage">
+      <img class="slideshow__img" id="ssImgA" src="" alt="" />
+      <img class="slideshow__img" id="ssImgB" src="" alt="" />
+    </div>
+    <div class="slideshow__progress" aria-hidden="true">
+      <div class="slideshow__progress-bar" id="ssProgressBar"></div>
+    </div>
+    <div class="slideshow__caption">
+      <h3 class="slideshow__title" id="ssTitle"></h3>
+      <p class="slideshow__meta" id="ssMeta"></p>
+      <p class="slideshow__people" id="ssPeople"></p>
     </div>
   </div>
 
@@ -365,6 +411,56 @@
           <button class="btn btn--primary" id="editSave" type="submit">저장</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- 중복 정리 · 무료 용량 모달 -->
+  <div class="modal dupc" id="dupCleanModal" role="dialog" aria-modal="true" aria-labelledby="dupCleanTitle" hidden>
+    <div class="modal__backdrop" data-close-dupc="true"></div>
+    <div class="modal__panel dupc__panel" id="dupCleanPanel" tabindex="-1">
+      <button class="modal__close" id="dupCleanClose" type="button" aria-label="닫기">✕</button>
+      <h2 class="modal__title" id="dupCleanTitle">🧹 중복 정리 · 무료 용량</h2>
+
+      <section class="usage" aria-label="무료 저장 용량 사용량">
+        <div class="usage__head">
+          <strong class="usage__value" id="usageValue">사용량 확인 중...</strong>
+          <span class="usage__pct" id="usagePct"></span>
+        </div>
+        <div class="usage__bar" id="usageBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="usage__fill" id="usageFill"></div>
+        </div>
+        <p class="usage__break" id="usageBreak"></p>
+      </section>
+
+      <div class="dupc__tools">
+        <p class="dupc__summary" id="dupSummary"></p>
+        <div class="dupc__toolbtns">
+          <button class="btn btn--soft btn--sm" id="dupAutoSelectBtn" type="button">중복본 자동 선택 (최초 1장 남기기)</button>
+          <button class="btn btn--ghost btn--sm" id="dupClearBtn" type="button">선택 해제</button>
+        </div>
+      </div>
+
+      <div class="dupc__groups" id="dupGroups"></div>
+
+      <div class="dupc__foot">
+        <p class="dupc__selected" id="dupSelectedText">선택한 사진이 없어요</p>
+        <button class="btn btn--danger" id="dupDeleteBtn" type="button" disabled>선택한 사진 삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 이맘때의 추억 모달 -->
+  <div class="modal od" id="onThisDayModal" role="dialog" aria-modal="true" aria-labelledby="odTitle" hidden>
+    <div class="modal__backdrop" data-close-od="true"></div>
+    <div class="modal__panel od__panel" id="odPanel" tabindex="-1">
+      <button class="modal__close" id="odClose" type="button" aria-label="닫기">✕</button>
+      <h2 class="modal__title" id="odTitle">📅 이맘때의 추억</h2>
+      <p class="od__lead" id="odLead"></p>
+      <div class="od__grid" id="odGrid"></div>
+      <div class="modal__actions">
+        <button class="btn btn--ghost" id="odFilterBtn" type="button">모아 보기</button>
+        <button class="btn btn--primary" id="odPlayBtn" type="button">🎞️ 슬라이드쇼로 보기</button>
+      </div>
     </div>
   </div>
 
