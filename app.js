@@ -2086,6 +2086,8 @@
       readExifFile(file).then(function (exif) {
         entry.exif = exif;
         entry.exifDone = true;
+        window.__pbDebugExif = exif;
+        window.__pbDebug = { parseExifBuffer: parseExifBuffer, parseTiffExif: parseTiffExif, readExifFile: readExifFile };
         if (!els.uploadModal.hidden && state.pending.indexOf(entry) !== -1) renderFileList();
       });
     });
